@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ZapretControl.Core</AssemblyName>
+    <RootNamespace>ZapretControl.Core</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <EmbeddedResource Include="Resources\*.zip" LogicalName="ZapretControl.Core.Resources.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources\TgWsProxy_windows.exe" LogicalName="ZapretControl.Core.Resources.TgWsProxy_windows.exe" />
+    <EmbeddedResource Include="Resources\TgWsProxy_LICENSE.txt" LogicalName="ZapretControl.Core.Resources.TgWsProxy_LICENSE.txt" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,153 @@
+<UserControl x:Class="ZapretControl.Views.DnsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource Font.Ui}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="34,22,30,32">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                <TextBlock Style="{StaticResource T.Eyebrow}" Text="СЕТЬ И DNS"/>
+                <TextBlock Style="{StaticResource T.H1}" Text="DNS на ПК" Margin="0,5,0,0"/>
+                <TextBlock Style="{StaticResource T.Subtitle}" Text="Защищённый DNS для YouTube и стабильной работы Telegram-прокси. Настраивается на самом компьютере и действует для всех приложений." Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.16*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                <!-- Main control -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="24,22">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Width="50" Height="50" CornerRadius="15" Background="{StaticResource Brush.InfoSoft}" BorderBrush="#254357" BorderThickness="1" VerticalAlignment="Top">
+                                <Path Width="26" Height="26" Stretch="Uniform" Data="{StaticResource Icon.Dns}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <Border x:Name="DnsStatePill" Style="{StaticResource Pill}" HorizontalAlignment="Left" Padding="9,3" Background="{StaticResource Brush.SurfaceAlt}">
+                                    <TextBlock x:Name="DnsStatePillText" Text="ПРОВЕРКА" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Brush.Muted}"/>
+                                </Border>
+                                <TextBlock x:Name="DnsHeroTitle" Style="{StaticResource T.H2}" Text="Читаю настройки сети…" Margin="0,7,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="DnsHeroSub" Style="{StaticResource T.Body}" Margin="0,14,0,0" Text="Определяю активный адаптер и текущие DNS-серверы."/>
+
+                        <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="14" Padding="16,13" Margin="0,16,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource T.Eyebrow}" Text="СЕЙЧАС ИСПОЛЬЗУЮТСЯ"/>
+                                    <TextBlock x:Name="CurrentServersText" FontFamily="{StaticResource Font.Mono}" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" Margin="0,6,0,0" Text="—"/>
+                                    <TextBlock x:Name="CurrentAdapterText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,4,0,0" Text="—"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <TextBlock Style="{StaticResource T.Eyebrow}" Text="DNS-OVER-HTTPS" HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="DohValueText" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSoft}" HorizontalAlignment="Right" Margin="0,6,0,0" Text="—"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,18,0,15"/>
+                        <TextBlock Style="{StaticResource T.Eyebrow}" Text="ПРОФИЛЬ DNS"/>
+                        <UniformGrid Columns="3" Margin="0,9,0,0">
+                            <RadioButton x:Name="PresetGoogleCloudflare" Style="{StaticResource ChoiceChip}" Content="Google + Cloudflare" Tag="google-cloudflare" GroupName="DnsPreset" Height="40" Padding="8,0" Margin="0,0,8,0" Checked="Preset_Checked"/>
+                            <RadioButton x:Name="PresetGoogle" Style="{StaticResource ChoiceChip}" Content="Google DNS" Tag="google" GroupName="DnsPreset" Height="40" Padding="8,0" Margin="0,0,8,0" Checked="Preset_Checked"/>
+                            <RadioButton x:Name="PresetCloudflare" Style="{StaticResource ChoiceChip}" Content="Cloudflare DNS" Tag="cloudflare" GroupName="DnsPreset" Height="40" Padding="8,0" Checked="Preset_Checked"/>
+                        </UniformGrid>
+                        <TextBlock x:Name="PresetHintText" Style="{StaticResource T.Muted}" FontSize="12" Margin="1,9,0,0" Text="8.8.8.8 и 1.1.1.1 · DNS-over-HTTPS"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,19,0,0">
+                            <Button x:Name="BtnApply" Style="{StaticResource Button.Primary}" Height="44" Padding="18,0" Click="BtnApply_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Shield}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                                    <TextBlock x:Name="BtnApplyText" Text="Включить DNS на ПК" Margin="9,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnRestore" Style="{StaticResource Button.Secondary}" Height="44" Padding="15,0" Margin="9,0,0,0" Click="BtnRestore_Click" ToolTip="Снять ручные DNS-настройки и вернуть получение адресов от роутера">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    <TextBlock Text="Вернуть автоматически" Margin="8,0,0,0" FontWeight="Normal" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="DnsFeedback" Style="{StaticResource T.Muted}" Margin="1,10,0,0" Visibility="Collapsed"/>
+
+                        <Border Background="{StaticResource Brush.InfoSoft}" BorderBrush="#203F55" BorderThickness="1" CornerRadius="12" Padding="13,11" Margin="0,19,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Info}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                                <TextBlock Style="{StaticResource T.Muted}" FontSize="12" Foreground="{StaticResource Brush.TextSoft}" Margin="10,0,0,0" MaxWidth="510" Text="DNS помогает устройству находить адреса серверов. Он не заменяет обход DPI и не включает сам Telegram-прокси: обход управляется отдельно на вкладке «Обзор»."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Info column -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="19,17">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Wifi}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                                    <TextBlock Style="{StaticResource T.H3}" Text="Активные адаптеры" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="BtnRefresh" Style="{StaticResource Button.Icon}" Width="30" Height="30" HorizontalAlignment="Right" Click="BtnRefresh_Click" ToolTip="Обновить состояние">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Button>
+                            </Grid>
+                            <ItemsControl x:Name="AdaptersList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="11,9" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Description}" Style="{StaticResource T.Muted}" FontSize="10.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="190" HorizontalAlignment="Left"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding ServersText}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" Foreground="{StaticResource Brush.TextSoft}" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding SourceLabel}" FontSize="10" HorizontalAlignment="Right" Margin="0,3,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/>
+                                                                <Style.Triggers><DataTrigger Binding="{Binding IsStatic}" Value="True"><Setter Property="Foreground" Value="{StaticResource Brush.Info}"/></DataTrigger></Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="AdaptersEmptyText" Style="{StaticResource T.Muted}" Text="Активные адаптеры не найдены. Подключитесь к сети и нажмите обновить." Visibility="Collapsed" Margin="0,4,0,4"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="19,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="ЧТО ДАЁТ ВКЛЮЧЕНИЕ"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Brush.AccentSoft}"><Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Check}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
+                                <StackPanel Margin="11,0,0,0" MaxWidth="290"><TextBlock Text="DNS закрепляется на ПК" FontSize="13" FontWeight="SemiBold"/><TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" Text="Адреса задаются статически на активном адаптере, а не приходят только от роутера."/></StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                                <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource Brush.InfoSoft}"><Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Lock}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
+                                <StackPanel Margin="11,0,0,0" MaxWidth="290"><TextBlock Text="Запросы шифруются через DoH" FontSize="13" FontWeight="SemiBold"/><TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" Text="Windows отправляет DNS-запросы по HTTPS — провайдеру сложнее подменить ответ или незаметно перенаправить запрос."/></StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                                <Border Width="26" Height="26" CornerRadius="8" Background="{StaticResource Brush.VioletSoft}"><Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Route}" Stroke="{StaticResource Brush.Violet}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
+                                <StackPanel Margin="11,0,0,0" MaxWidth="290"><TextBlock Text="YouTube и Telegram-прокси" FontSize="13" FontWeight="SemiBold"/><TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" Text="Помогает корректно находить серверы YouTube и узлы прокси. При проблемах сначала проверьте доступность самого прокси."/></StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="БУДЕТ ПРИМЕНЕНО К АДАПТЕРУ"/>
+                            <TextBlock x:Name="PreviewText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,6,0,0" Text="—"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

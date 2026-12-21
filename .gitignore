@@ -1,0 +1,47 @@
+# Build output and generated packages
+bin/
+obj/
+build/
+dist/
+installer_output/
+artifacts/
+release/
+publish/
+*.nupkg
+*.snupkg
+*.pdb
+
+# IDE and local user state
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.dotCover
+TestResults/
+
+# Signing material, credentials and private release data -- never commit
+release-private/
+*.pem
+*.key
+*.pfx
+*.p12
+*.snk
+secrets/
+*.secret
+.env
+.env.*
+github-token*
+
+# Local logs, caches and legacy editor backups
+__pycache__/
+*.py[cod]
+*.log
+*.bak
+*.bak-*
+*.orig
+*.rej
+*.tmp
+*.temp
+Thumbs.db
+desktop.ini

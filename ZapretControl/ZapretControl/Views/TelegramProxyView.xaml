@@ -1,0 +1,195 @@
+<UserControl x:Class="ZapretControl.Views.TelegramProxyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource Font.Ui}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="34,22,30,30">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                <TextBlock Style="{StaticResource T.Eyebrow}" Text="TELEGRAM · ВСТРОЕННЫЙ МОДУЛЬ"/>
+                <TextBlock Style="{StaticResource T.H1}" Text="Telegram-прокси" Margin="0,5,0,0"/>
+                <TextBlock Style="{StaticResource T.Subtitle}" Text="Локальный MTProto-мост Flowseal уже внутри Zapret Control. Запускайте, подключайте Telegram и останавливайте с одной страницы." Margin="0,5,0,0"/>
+            </StackPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.08*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.92*"/></Grid.ColumnDefinitions>
+
+                <!-- Status + about -->
+                <StackPanel Grid.Column="0">
+                    <Border x:Name="StatusCard" Style="{StaticResource Card}" Padding="24,21" Background="{DynamicResource Brush.HeroIdle}" BorderBrush="{DynamicResource Brush.AccentBorder}">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border x:Name="HeroIconTile" Width="62" Height="62" CornerRadius="18" Background="{DynamicResource Brush.BrandTile}">
+                                        <Path Width="29" Height="29" Stretch="Uniform" Data="{StaticResource Icon.Send}" Stroke="{DynamicResource Brush.AccentInk}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Border>
+                                    <StackPanel Margin="15,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="TG WS Proxy" FontFamily="{StaticResource Font.Display}" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                                        <TextBlock Text="Локальный MTProto-прокси для Telegram Desktop" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}">
+                                    <TextBlock Text="FLOWSEAL · v1.12.0 · MIT" Foreground="{DynamicResource Brush.Accent}" FontSize="9.5" FontWeight="Bold"/>
+                                </Border>
+                            </Grid>
+
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,17,0,15"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Ellipse x:Name="ProxyStatusDot" Width="10" Height="10" Fill="{StaticResource Brush.Muted}" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                                <StackPanel Grid.Column="1" Margin="11,0,0,0">
+                                    <TextBlock x:Name="ProxyStatusTitle" FontFamily="{StaticResource Font.Display}" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" Text="Прокси остановлен"/>
+                                    <TextBlock x:Name="ProxyStatusSubtitle" Style="{StaticResource T.Body}" Margin="0,5,0,0" Text="Локальный мост выключен. Запустите его, когда нужен Telegram."/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="11,8">
+                                    <StackPanel><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="АДРЕС"/><TextBlock x:Name="EndpointText" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Brush.Text}" Margin="0,3,0,0" Text="127.0.0.1:1443"/></StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="11,8">
+                                    <StackPanel><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="ПРОТОКОЛ"/><TextBlock Text="MTProto" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Brush.Text}" Margin="0,3,0,0"/></StackPanel>
+                                </Border>
+                                <Border Grid.Column="4" Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="11,8">
+                                    <StackPanel><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="ПРОЦЕСС"/><TextBlock x:Name="PidText" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Brush.Text}" Margin="0,3,0,0" Text="—"/></StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,17,0,0">
+                                <Button x:Name="BtnStart" Style="{StaticResource Button.Primary}" Height="42" Padding="17,0" Click="BtnStart_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="14" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Play}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Запустить прокси" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnStop" Style="{StaticResource Button.DangerOutlined}" Height="42" Padding="15,0" Click="BtnStop_Click" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Stop}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Остановить" Margin="8,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnRestart" Style="{StaticResource Button.Secondary}" Height="42" Padding="14,0" Margin="7,0,0,0" Click="BtnRestart_Click" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Перезапустить" Margin="8,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock x:Name="ProxyFeedback" Style="{StaticResource T.Muted}" FontSize="11.8" TextWrapping="Wrap" Margin="1,10,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="21,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Shield}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.H3}" Text="О встроенном компоненте" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,10,0,0" TextWrapping="Wrap" Text="Оригинальный TgWsProxy_windows.exe v1.12.0 от Flowseal (лицензия MIT) встроен в Zapret Control без изменений. SHA-256 закреплён: 859575ce…84d67a. Он принимает трафик Telegram на 127.0.0.1, извлекает идентификатор дата-центра и передаёт данные через WebSocket-соединения Telegram."/>
+                            <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="12,10" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Один установщик — два процесса в трее" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSoft}"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" Margin="0,4,0,0" TextWrapping="Wrap" Text="Пока прокси запущен, официальная сборка Flowseal показывает собственный значок рядом с часами. Это ограничение готового EXE. Запуск, остановка, порт и подключение управляются здесь, в Zapret Control."/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" Margin="0,10,0,0" TextWrapping="Wrap" Text="Прокси — отдельный локальный мост для Telegram. Он не заменяет zapret и может по-разному сочетаться с активными стратегиями обхода: если Telegram не подключается, сначала проверьте прокси без обхода или смените стратегию."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Connect + settings -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="21,18">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Send}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.H3}" Text="Подключение Telegram" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" Margin="0,6,0,0" TextWrapping="Wrap" Text="Запустите прокси, затем передайте Telegram локальные параметры MTProto. Встроенные прокси, сохранённые в Telegram, не удаляются."/>
+                            <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="13,11" Margin="0,12,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="СЕРВЕР" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="HostText" Grid.Column="1" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{StaticResource Brush.Text}" Text="127.0.0.1" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="ПОРТ" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="PortText" Grid.Column="3" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{StaticResource Brush.Text}" Text="1443" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="1" Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="СЕКРЕТ" Margin="0,9,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SecretMaskedText" Grid.Row="1" Grid.ColumnSpan="3" Grid.Column="1" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{StaticResource Brush.Text}" Text="dd••••••••••••" Margin="10,9,0,0" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                                <Button x:Name="BtnOpenTelegram" Style="{StaticResource Button.Primary}" Height="40" Padding="15,0" Click="BtnOpenTelegram_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Send}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Открыть в Telegram" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnCopyLink" Style="{StaticResource Button.Secondary}" Height="40" Padding="12,0" Margin="7,0,0,0" Click="BtnCopyLink_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Copy}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="BtnCopyLinkText" Text="Копировать ссылку" Margin="7,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnQrCode" Style="{StaticResource Button.Secondary}" Height="40" Padding="11,0" Margin="7,0,0,0" Click="BtnQrCode_Click" ToolTip="Показать QR-код ссылки для подключения с телефона" AutomationProperties.Name="Показать QR-код Telegram-прокси">
+                                    <TextBlock Text="QR-код" Margin="0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock x:Name="ConnectFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" TextWrapping="Wrap" LineHeight="17" Margin="1,9,0,0" Text="Кнопка «Открыть в Telegram» доступна после запуска прокси. Если Telegram не реагирует, скопируйте ссылку, отправьте её в «Избранное» и нажмите на сообщение со ссылкой."/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="21,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Настройки модуля"/>
+                            <Grid Margin="0,13,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Локальный порт" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="По умолчанию 1443. Если он занят, укажите свободный порт и обновите подключение в Telegram."/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox x:Name="PortBox" Style="{StaticResource Input}" Width="76" Height="36" Padding="9,0" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" MaxLength="5" Text="1443" AutomationProperties.Name="Порт Telegram-прокси"/>
+                                    <Button x:Name="BtnSavePort" Style="{StaticResource Button.Secondary}" Height="36" Padding="11,0" Margin="6,0,0,0" Click="BtnSavePort_Click">
+                                        <TextBlock Text="Сохранить" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,13,0,11"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Доступ из Tailscale" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Прокси будет доступен с телефона по Tailscale-адресу этого ПК. Локальное подключение 127.0.0.1 сохраняется."/>
+                                </StackPanel>
+                                <CheckBox x:Name="TailscaleToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="TailscaleToggle_Changed" Unchecked="TailscaleToggle_Changed"/>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,12,0,11"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Запускать вместе с Windows" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Отдельная автозагрузка только для Telegram-прокси. Не зависит от автозапуска Zapret Control и обхода."/>
+                                </StackPanel>
+                                <CheckBox x:Name="AutoStartToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="AutoStartToggle_Changed" Unchecked="AutoStartToggle_Changed"/>
+                            </Grid>
+                            <TextBlock x:Name="SettingsFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="1,10,0,0" Visibility="Collapsed"/>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,13,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Click="BtnOpenLog_Click">
+                                    <TextBlock Text="Журнал модуля" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                                <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="2,0,0,0" Click="BtnOpenFolder_Click">
+                                    <TextBlock Text="Папка модуля" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                                <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="2,0,0,0" Click="BtnOpenLicense_Click">
+                                    <TextBlock Text="Лицензия MIT" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,178 @@
+<UserControl x:Class="ZapretControl.Views.UpdatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource Font.Ui}">
+    <UserControl.Resources>
+        <Style x:Key="TokenBox" TargetType="PasswordBox">
+            <Setter Property="Height" Value="38"/><Setter Property="FontSize" Value="12.5"/><Setter Property="FontFamily" Value="{StaticResource Font.Mono}"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/><Setter Property="Background" Value="{StaticResource Brush.SurfaceDeep}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="11,0"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource Brush.Accent}"/><Setter Property="SelectionBrush" Value="{DynamicResource Brush.Accent}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.AccentBorder}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="34,22,30,30">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                <TextBlock Style="{StaticResource T.Eyebrow}" Text="ПУБЛИЧНЫЕ РЕЛИЗЫ"/>
+                <TextBlock Style="{StaticResource T.H1}" Text="Обновления" Margin="0,5,0,0"/>
+                <TextBlock Style="{StaticResource T.Subtitle}" Text="Публичные подписанные релизы GitHub. Каждый установщик сверяется с подписанным манифестом." Margin="0,5,0,0"/>
+            </StackPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.88*"/></Grid.ColumnDefinitions>
+
+                <!-- Update status and install -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource Card}" Padding="24,21" Background="{DynamicResource Brush.HeroIdle}" BorderBrush="{DynamicResource Brush.AccentBorder}">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="58" Height="58" CornerRadius="17" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1">
+                                        <Path Width="27" Height="27" Stretch="Uniform" Data="{StaticResource Icon.Download}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    </Border>
+                                    <StackPanel Margin="15,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Zapret Control" FontFamily="{StaticResource Font.Display}" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                                        <TextBlock x:Name="CurrentVersionText" Text="Установлена версия 3.10.0" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="11" Height="12" Stretch="Uniform" Data="{StaticResource Icon.Lock}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="RSA-3072 · ПОДПИСЬ" Foreground="{DynamicResource Brush.Accent}" FontSize="9.5" FontWeight="Bold" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,17,0,15"/>
+                            <TextBlock x:Name="StatusTitle" FontFamily="{StaticResource Font.Display}" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" Text="Проверьте наличие обновлений"/>
+                            <TextBlock x:Name="StatusMessage" Style="{StaticResource T.Body}" Margin="0,6,0,0" Text="Нажмите «Проверить обновления». Приложение запросит публичные релизы GitHub и проверит подпись манифеста."/>
+                            <StackPanel x:Name="ProgressPanel" Margin="0,15,0,0" Visibility="Collapsed">
+                                <ProgressBar x:Name="DownloadProgress" Style="{StaticResource ProgressThin}" Height="5" Minimum="0" Maximum="100" Value="0"/>
+                                <TextBlock x:Name="ProgressText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,6,0,0" Text="Подготовка…"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,17,0,0">
+                                <Button x:Name="BtnCheck" Style="{StaticResource Button.Secondary}" Height="41" Padding="15,0" Click="BtnCheck_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="BtnCheckText" Text="Проверить обновления" Margin="8,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnInstall" Style="{StaticResource Button.Primary}" Height="41" Padding="17,0" Margin="8,0,0,0" Click="BtnInstall_Click" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Download}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="BtnInstallText" Text="Скачать и установить" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock x:Name="UpdateFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="ReleaseCard" Style="{StaticResource Card}" Padding="23,18" Margin="0,14,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Foreground="{DynamicResource Brush.Accent}" Text="ЧТО НОВОГО"/>
+                            <TextBlock x:Name="ReleaseTitle" Style="{StaticResource T.H3}" FontSize="18" Margin="0,6,0,0" Text="Zapret Control 3.10.0"/>
+                            <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,11,0,0">
+                                <FlowDocumentScrollViewer x:Name="ReleaseNotes" MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsToolBarVisible="False" IsSelectionEnabled="True" Background="Transparent" Padding="0" AutomationProperties.Name="Описание изменений релиза">
+                                    <FlowDocumentScrollViewer.Document>
+                                        <FlowDocument PagePadding="0"><Paragraph Margin="0" FontSize="12.8">Описание изменений</Paragraph></FlowDocument>
+                                    </FlowDocumentScrollViewer.Document>
+                                </FlowDocumentScrollViewer>
+                            </Border>
+                            <TextBlock x:Name="ReleaseMeta" Style="{StaticResource T.Muted}" FontSize="11" Margin="1,9,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="21,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Shield}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.H3}" Text="Почему это безопасно" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" LineHeight="19" Margin="0,10,0,0" TextWrapping="Wrap" Text="Подпись манифеста проверяется встроенным публичным ключом до скачивания. Размер и SHA-256 установщика сверяются с манифестом; неподходящий файл удаляется и не запускается. Приватный ключ подписи хранится только у автора релиза."/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" LineHeight="19" Margin="0,8,0,0" TextWrapping="Wrap" Text="Обновление заменяет только программу в Program Files. Ваши списки, стратегии, настройки и журналы в %APPDATA%\Zapret не перезаписываются."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Public channel and optional custom token -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="21,18">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Lock}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.H3}" Text="Канал обновлений" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" Text="Публичный репозиторий GitHub с подписанными релизами. Аккаунт и токен для публичных обновлений не нужны."/>
+
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="РЕПОЗИТОРИЙ" Margin="1,16,0,6"/>
+                            <Grid>
+                                <TextBox x:Name="RepoBox" Style="{StaticResource Input}" Height="38" FontSize="12.5" FontFamily="{StaticResource Font.Mono}" Padding="11,0,11,0" TextChanged="RepoBox_TextChanged" AutomationProperties.Name="Репозиторий обновлений GitHub"/>
+                                <TextBlock x:Name="RepoPlaceholder" Text="владелец/репозиторий" Style="{StaticResource T.Muted}" FontSize="12" Foreground="{StaticResource Brush.Dim}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="ТОКЕН GITHUB · НЕОБЯЗАТЕЛЬНО" Margin="1,14,0,6"/>
+                            <Grid>
+                                <PasswordBox x:Name="TokenBox" Style="{StaticResource TokenBox}" PasswordChanged="TokenBox_PasswordChanged" AutomationProperties.Name="Необязательный токен GitHub"/>
+                                <TextBlock x:Name="TokenPlaceholder" Text="github_pat_…" FontFamily="{StaticResource Font.Mono}" FontSize="12" Foreground="{StaticResource Brush.Dim}" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                            <Grid Margin="1,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="TokenDot" Width="6" Height="6" Fill="{StaticResource Brush.Muted}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TokenStatusText" Style="{StaticResource T.Muted}" FontSize="11.3" Margin="7,0,0,0" Text="Токен не требуется"/>
+                                </StackPanel>
+                                <Button x:Name="BtnClearToken" Style="{StaticResource Button.Ghost}" Height="27" Padding="8,0" HorizontalAlignment="Right" Click="BtnClearToken_Click" Visibility="Collapsed" ToolTip="Удалить сохранённый токен">
+                                    <TextBlock Text="Забыть токен" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </Grid>
+                            <Button x:Name="BtnSaveSource" Style="{StaticResource Button.Secondary}" Height="38" Padding="15,0" Margin="0,14,0,0" HorizontalAlignment="Left" Click="BtnSaveSource_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Save}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Сохранить канал" Margin="8,0,0,0" FontWeight="Normal" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="SourceFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,9,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,15,0,12"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.3" LineHeight="17" TextWrapping="Wrap" Text="Публичные релизы читаются анонимно. Необязательный личный токен нужен только для приватного канала или форка и для повышенного лимита запросов GitHub. Он шифруется Windows DPAPI, привязан к вашей учётной записи и не записывается в settings.json, журналы или отчёт."/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="21,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Автоматизация"/>
+                            <Grid Margin="0,13,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Проверять при запуске" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" Text="Не чаще раза в сутки. При наличии релиза появится уведомление в трее."/>
+                                </StackPanel>
+                                <CheckBox x:Name="AutoCheckToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="SourceOption_Changed" Unchecked="SourceOption_Changed"/>
+                            </Grid>
+                            <Grid Margin="0,15,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Предварительные релизы" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" Text="Учитывать GitHub pre-release: удобно для обкатки новой версии на доверенных людях."/>
+                                </StackPanel>
+                                <CheckBox x:Name="PrereleaseToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="SourceOption_Changed" Unchecked="SourceOption_Changed"/>
+                            </Grid>
+                            <TextBlock x:Name="LastCheckText" Style="{StaticResource T.Muted}" FontSize="11" Foreground="{StaticResource Brush.Dim}" Margin="0,14,0,0" Text="Проверок ещё не было."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

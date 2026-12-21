@@ -1,0 +1,290 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using ZapretControl.Services;
+
+namespace ZapretControl.Views;
+
+public partial class OverviewView : UserControl
+{
+    private readonly AppHost _host;
+    private readonly ObservableCollection<TargetTestResult> _diagRows = new();
+    private bool _busy;
+    private bool _diagBusy;
+    private bool _dnsBusy;
+    private bool _orbAnimating;
+    private BypassStatus _status = new();
+    private DnsStatus _dns = new();
+
+    public event Action? AutotuneRequested;
+    public event Action? DnsRequested;
+    public event Action? JournalRequested;
+
+    public OverviewView(AppHost host)
+    {
+        InitializeComponent();
+        _host = host;
+        DiagItems.ItemsSource = _diagRows;
+        AccentTheme.Changed += () => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(() => ApplyStatus(_host.Bypass.GetStatus()))); };
+    }
+
+    private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
+    private static Geometry Geo(string key) => (Geometry)Application.Current.FindResource(key);
+
+    public async Task OnShownAsync()
+    {
+        ApplyStatus(_host.Bypass.GetStatus());
+        var dnsTask = RefreshDnsAsync();
+        if (_diagRows.Count == 0 && !_diagBusy) await RunDiagnosticsAsync();
+        await dnsTask;
+    }
+
+    public void ApplyStatus(BypassStatus s)
+    {
+        _status = s;
+        var settings = _host.Bypass.Settings;
+        bool on = s.Running;
+        HeroCard.Background = Res(on ? "Brush.HeroActive" : "Brush.HeroIdle");
+        HeroCard.BorderBrush = Res(on ? "Brush.AccentBorder" : "Brush.Border");
+        HeroTitle.Text = on ? "Обход работает" : "Обход остановлен";
+        HeroEyebrowDot.Fill = Res(on ? "Brush.Accent" : "Brush.Muted");
+        HeroEyebrow.Foreground = Res(on ? "Brush.Accent" : "Brush.Muted");
+        HeroEyebrow.Text = on ? "СОЕДИНЕНИЕ ЗАЩИЩЕНО" : "СИСТЕМНЫЙ ОБХОД ВЫКЛЮЧЕН";
+
+        var (strategy, engine) = _host.Bypass.ResolveActive();
+        string stratName = strategy?.FileName ?? settings.ActiveStrategy;
+        string engName = engine is null ? "ядро не найдено" : $"{engine.Name} {engine.Version}";
+        HeroStrategy.Text = on ? $"{stratName}   ·   {engName}" : $"Выбрано: {stratName}   ·   {engName}";
+        if (on && !s.ServiceRunning)
+        {
+            HeroDescription.Text = "Движок работает отдельным процессом. Нажмите «Остановить», затем «Запустить», чтобы закрепить обход автоматической службой Windows.";
+            HeroEyebrow.Text = "ПРОЦЕСС ВНЕ СЛУЖБЫ";
+            HeroEyebrowDot.Fill = Res("Brush.Warn");
+            HeroEyebrow.Foreground = Res("Brush.Warn");
+        }
+        else HeroDescription.Text = on
+            ? "Служба Windows удерживает соединение и стартует вместе с системой. Открывать приложение для этого не нужно."
+            : "Включите обход — приложение установит службу Windows с автозапуском и сразу проверит доступность сервисов.";
+
+        // Orb and main button
+        var accent = Res("Brush.Accent");
+        var muted = Res("Brush.Muted");
+        OrbGlyph.Stroke = on ? accent : Res("Brush.TextSoft");
+        OrbActionText.Foreground = on ? accent : muted;
+        OrbActionText.Text = on ? "ОТКЛЮЧИТЬ" : "ВКЛЮЧИТЬ";
+        OrbCore.Stroke = on ? Res("Brush.AccentBorder") : Res("Brush.Border");
+        OrbRing.Stroke = on ? Res("Brush.AccentBorder") : Res("Brush.Border");
+        var pal = AccentTheme.Current;
+        OrbHalo.Stroke = on ? new SolidColorBrush(Color.FromArgb(42, pal.Base.R, pal.Base.G, pal.Base.B)) : new SolidColorBrush(Color.FromArgb(20, 49, 68, 85));
+        var glow = new RadialGradientBrush();
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(102, pal.Base.R, pal.Base.G, pal.Base.B), 0.32));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(36, pal.Base.R, pal.Base.G, pal.Base.B), 0.62));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, pal.Base.R, pal.Base.G, pal.Base.B), 1.0));
+        OrbGlow.Fill = glow;
+        OrbCore.Fill = new LinearGradientBrush(pal.Soft, Color.FromRgb(16, 25, 33), new Point(0, 0), new Point(1, 1));
+
+        if (on && !_orbAnimating)
+        {
+            _orbAnimating = true;
+            OrbitRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(24)) { RepeatBehavior = RepeatBehavior.Forever });
+            OrbGlow.BeginAnimation(OpacityProperty, new DoubleAnimation(0.55, 1.0, TimeSpan.FromSeconds(2.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+        }
+        else if (!on && _orbAnimating)
+        {
+            _orbAnimating = false;
+            OrbitRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            OrbitRotate.Angle = 0;
+            OrbGlow.BeginAnimation(OpacityProperty, null);
+            OrbGlow.Opacity = 0;
+        }
+
+        BtnToggle.Style = (Style)FindResource(on ? "Button.DangerOutlined" : "Button.Primary");
+        BtnToggleText.Text = on ? "Остановить обход" : "Запустить обход";
+        BtnToggleIcon.Data = Geo(on ? "Icon.Stop" : "Icon.Play");
+
+        // Metric 1: service / autostart
+        if (s.Running && s.ServiceRunning && s.ServiceAuto && s.IsManagedByUs)
+        {
+            AutoValueText.Text = "Включён";
+            AutoSubText.Text = "Служба стартует при загрузке Windows — до входа в систему.";
+            AutoDot.Fill = Res("Brush.Ok");
+        }
+        else if (s.Running && s.ServiceRunning && !s.ServiceAuto)
+        {
+            AutoValueText.Text = "Выключен";
+            AutoSubText.Text = "Служба запущена вручную. Включите автозапуск в настройках.";
+            AutoDot.Fill = Res("Brush.Warn");
+        }
+        else if (s.Running)
+        {
+            AutoValueText.Text = "Вне службы";
+            AutoSubText.Text = "Процесс не переживёт перезагрузку. Перезапустите обход.";
+            AutoDot.Fill = Res("Brush.Warn");
+        }
+        else
+        {
+            AutoValueText.Text = settings.ServiceAutoStart ? "Настроен · обход выключен" : "Выключен";
+            AutoSubText.Text = settings.ServiceAutoStart ? "Служба установлена, но сейчас остановлена вручную." : "После перезагрузки обход не запустится автоматически.";
+            AutoDot.Fill = Res("Brush.Muted");
+        }
+
+        // Metric 2 from cached DNS; subtitle updates asynchronously.
+        ApplyDnsStatus();
+
+        // Metric 3: engine
+        if (engine is not null)
+        {
+            int count = _host.Bypass.ScanStrategies().Count(x => x.EngineId == engine.Id);
+            CoreValueText.Text = $"{engine.Name} {engine.Version}";
+            CoreSubText.Text = $"{count} стратегий · {(strategy?.IsCustom == true ? "личная" : "выбранная")} активна";
+        }
+        else { CoreValueText.Text = "Ядро не найдено"; CoreSubText.Text = "Переустановите приложение."; }
+        UpdateButtons();
+    }
+
+    private void ApplyDnsStatus()
+    {
+        var preset = DnsService.FindPreset(_host.Bypass.Settings.DnsPreset);
+        if (_dns.Adapters.Count == 0 && string.IsNullOrEmpty(_dns.DohMode))
+        {
+            DnsValueText.Text = "Нет данных";
+            DnsSubText.Text = "Не удалось прочитать настройки активного адаптера.";
+            DnsDot.Fill = Res("Brush.Muted");
+            return;
+        }
+        var primary = _dns.Adapters.FirstOrDefault();
+        string servers = primary is null ? "нет активного адаптера" : string.Join(" · ", primary.Servers);
+        if (_dns.IsManagedOnPc && _dns.MatchesPreset)
+        {
+            DnsValueText.Text = "DoH на ПК включён";
+            DnsSubText.Text = $"{servers} · {preset?.Title ?? "защищённый профиль"}";
+            DnsDot.Fill = Res("Brush.Ok");
+        }
+        else if (primary is not null)
+        {
+            DnsValueText.Text = primary.IsStatic ? "DNS настроен вручную" : "DNS от роутера";
+            DnsSubText.Text = $"{servers} · {(primary.IsStatic ? "static" : "DHCP")} · нажмите, чтобы включить на ПК";
+            DnsDot.Fill = Res(primary.IsStatic ? "Brush.Info" : "Brush.Muted");
+        }
+    }
+
+    public async Task RefreshDnsAsync()
+    {
+        if (_dnsBusy) return;
+        _dnsBusy = true;
+        try
+        {
+            _dns = await _host.Dns.QueryStatusAsync(_host.Bypass.Settings.DnsPreset);
+            ApplyDnsStatus();
+        }
+        finally { _dnsBusy = false; }
+    }
+
+    private void UpdateButtons()
+    {
+        BtnToggle.IsEnabled = !_busy;
+        HeroPower.IsEnabled = !_busy;
+        BtnDiagnose.IsEnabled = !_busy && !_diagBusy;
+        BtnDiagnoseText.Text = _diagBusy ? "Проверяю…" : "Проверить доступ";
+    }
+
+    private void Feedback(string text, string brushKey)
+    {
+        HeroFeedback.Text = text;
+        HeroFeedback.Foreground = Res(brushKey);
+        HeroFeedback.Visibility = Visibility.Visible;
+    }
+
+    private async void BtnToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        _busy = true;
+        UpdateButtons();
+        HeroFeedback.Visibility = Visibility.Collapsed;
+        try
+        {
+            BypassStatus st = _host.Bypass.GetStatus();
+            OperationResult result;
+            if (st.Running) result = await _host.Bypass.StopAsync();
+            else
+            {
+                var (strategy, _) = _host.Bypass.ResolveActive();
+                if (strategy is null) { Feedback("Активная стратегия не найдена. Выберите её в разделе «Стратегии».", "Brush.Danger"); return; }
+                result = await _host.Bypass.StartAsync(strategy, persist: true, autoStart: _host.Bypass.Settings.ServiceAutoStart);
+            }
+            var now = _host.Bypass.GetStatus();
+            ApplyStatus(now);
+            if (!result.Ok) Feedback(result.Message, "Brush.Danger");
+            else Feedback(now.Running ? "Готово. Служба запущена, доступность проверяется…" : "Обход остановлен. Служба останется остановленной до следующего запуска.", "Brush.Ok");
+            if (now.Running) await RunDiagnosticsAsync();
+            _ = RefreshDnsAsync();
+        }
+        catch (Exception ex)
+        {
+            _host.Log.Error("ОБХОД", "Ошибка переключения: " + ex.Message);
+            Feedback("Ошибка: " + ex.Message, "Brush.Danger");
+        }
+        finally
+        {
+            _busy = false;
+            ApplyStatus(_host.Bypass.GetStatus());
+        }
+    }
+
+    private async void BtnDiagnose_Click(object sender, RoutedEventArgs e) => await RunDiagnosticsAsync();
+
+    public async Task RunDiagnosticsAsync()
+    {
+        if (_diagBusy) return;
+        var targets = _host.Bypass.Settings.Targets.Where(t => t.IsEnabled).ToList();
+        _diagRows.Clear();
+        foreach (var t in targets)
+            _diagRows.Add(new TargetTestResult { Title = t.Title, Url = t.Host, Group = t.Group, IsPending = true, Status = "Проверяю…" });
+        if (_diagRows.Count == 0)
+        {
+            DiagSummaryText.Text = "Нет активных целей для проверки";
+            return;
+        }
+        _diagBusy = true;
+        DiagSummaryText.Text = "Проверяю доступность сервисов…";
+        DiagTimeText.Text = "";
+        UpdateButtons();
+        try
+        {
+            var report = await _host.Diagnostics.RunAsync(targets, 5000);
+            foreach (var row in _diagRows)
+            {
+                var o = report.Outcomes.FirstOrDefault(x => x.Url == row.Url) ?? report.Outcomes.FirstOrDefault(x => x.Title == row.Title);
+                if (o is null) continue;
+                row.IsPending = false;
+                row.Status = o.Ok ? (o.HttpStatus is >= 400 ? $"Доступен · HTTP {o.HttpStatus}" : "Доступен") : (o.Stage == "DNS" ? "DNS не отвечает" : o.Stage == "TLS" ? "Ошибка TLS" : "Нет ответа");
+                row.Latency = o.Ok ? $"{o.LatencyMs} мс" : "—";
+                row.Detail = o.Detail;
+                row.Ok = o.Ok;
+            }
+            DiagSummaryText.Text = report.Score == report.MaxScore
+                ? $"Все проверенные сервисы доступны · {report.Score} из {report.MaxScore}"
+                : $"{report.Score} из {report.MaxScore} · {report.Verdict}";
+            DiagTimeText.Text = $"Проверено в {DateTime.Now:HH:mm:ss}";
+            _host.Bypass.Settings.LastDiagnosticsUtc = DateTime.UtcNow;
+            _host.Store.Save(_host.Bypass.Settings);
+        }
+        catch (Exception ex)
+        {
+            DiagSummaryText.Text = "Проверка не выполнена: " + ex.Message;
+        }
+        finally
+        {
+            _diagBusy = false;
+            UpdateButtons();
+        }
+    }
+
+    private void DnsCard_Click(object sender, MouseButtonEventArgs e) => DnsRequested?.Invoke();
+    private void GoDns_Click(object sender, RoutedEventArgs e) => DnsRequested?.Invoke();
+    private void GoAutotune_Click(object sender, RoutedEventArgs e) => AutotuneRequested?.Invoke();
+    private void GoJournal_Click(object sender, RoutedEventArgs e) => JournalRequested?.Invoke();
+}

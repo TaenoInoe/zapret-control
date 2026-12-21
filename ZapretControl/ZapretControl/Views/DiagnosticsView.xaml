@@ -1,0 +1,165 @@
+<UserControl x:Class="ZapretControl.Views.DiagnosticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource Font.Ui}">
+    <UserControl.Resources>
+        <Style x:Key="OptionChip" TargetType="RadioButton" BasedOn="{StaticResource ChoiceChip}">
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+        </Style>
+        <Style x:Key="SectionHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,0,0"/><Setter Property="LineHeight" Value="17"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="34,22,30,32">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                <TextBlock Style="{StaticResource T.Eyebrow}" Text="ЯДРО И ПОДДЕРЖКА"/>
+                <TextBlock Style="{StaticResource T.H1}" Text="Диагностика" Margin="0,5,0,0"/>
+                        <TextBlock Style="{StaticResource T.Subtitle}" Text="Полезные переключатели выбранного ядра и готовый отчёт для поддержки — в одно нажатие." Margin="0,5,0,0"/>
+            </StackPanel>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.88*"/></Grid.ColumnDefinitions>
+
+                <!-- Engine fine tuning -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="23,19">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="38" Height="38" CornerRadius="11" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1">
+                                <Path Width="19" Height="19" Stretch="Uniform" Data="{StaticResource Icon.Cpu}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource T.H3}" Text="Настройки выбранного ядра"/>
+                                <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap" Text="Чипы ниже выбирают, что редактировать. Активное ядро переключается в «Стратегиях»."/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,15,0,0">
+                            <RadioButton x:Name="EngineModern" Style="{StaticResource ChoiceChip}" Content="Zapret 2 · 2.0.0" Tag="modern-2.0.0" GroupName="DiagEngine" Checked="Engine_Checked"/>
+                            <RadioButton x:Name="EngineClassic" Style="{StaticResource ChoiceChip}" Content="Classic · 1.9.9d" Tag="classic-1.9.9d" GroupName="DiagEngine" Checked="Engine_Checked"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SelectedEngineHint" Style="{StaticResource T.Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="1,9,0,0" Text="Выберите ядро"/>
+
+                        <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,15,0,13"/>
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="Game Filter"/>
+                        <TextBlock Style="{StaticResource SectionHint}" Text="Игровые порты и UDP: расширение обхода. Выключен — стандартный порт 12."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <RadioButton x:Name="GameOff" Style="{StaticResource OptionChip}" Content="Выключен" Tag="disabled" GroupName="GameFilter"/>
+                            <RadioButton x:Name="GameAll" Style="{StaticResource OptionChip}" Content="TCP + UDP" Tag="all" GroupName="GameFilter"/>
+                            <RadioButton x:Name="GameTcp" Style="{StaticResource OptionChip}" Content="Только TCP" Tag="tcp" GroupName="GameFilter"/>
+                            <RadioButton x:Name="GameUdp" Style="{StaticResource OptionChip}" Content="Только UDP" Tag="udp" GroupName="GameFilter"/>
+                        </StackPanel>
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Диапазоны TCP-портов" FontSize="11" Foreground="{StaticResource Brush.Muted}" Margin="1,0,0,5"/>
+                                <TextBox x:Name="TcpRangeBox" Style="{StaticResource Input}" Height="35" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" Padding="10,0" AutomationProperties.Name="Диапазоны TCP-портов"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Диапазоны UDP-портов" FontSize="11" Foreground="{StaticResource Brush.Muted}" Margin="1,0,0,5"/>
+                                <TextBox x:Name="UdpRangeBox" Style="{StaticResource Input}" Height="35" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" Padding="10,0" AutomationProperties.Name="Диапазоны UDP-портов"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Style="{StaticResource SectionHint}" FontSize="10.8" Margin="1,6,0,0" Text="Формат: 1024-65535 или несколько диапазонов через запятую: 1024-1934,1936-65535."/>
+
+                        <Border x:Name="YoutubeSeparator" Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,11,0,10"/>
+                        <StackPanel x:Name="YoutubePanelContent">
+                            <TextBlock Style="{StaticResource SectionLabel}" Text="YouTube WS"/>
+                            <TextBlock Style="{StaticResource SectionHint}" Text="WebSocket-профиль Googlevideo для YouTube. Только Zapret 2.0.0: disorder мягче, ws-fake — усиленный."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <RadioButton x:Name="WsOff" Style="{StaticResource OptionChip}" Content="Выключен" Tag="disabled" GroupName="YoutubeWs"/>
+                                <RadioButton x:Name="WsDisorder" Style="{StaticResource OptionChip}" Content="ws-disorder" Tag="ws-disorder" GroupName="YoutubeWs"/>
+                                <RadioButton x:Name="WsDisorder2" Style="{StaticResource OptionChip}" Content="ws-disorder2" Tag="ws-disorder2" GroupName="YoutubeWs"/>
+                                <RadioButton x:Name="WsFake" Style="{StaticResource OptionChip}" Content="ws-fake" Tag="ws-fake" GroupName="YoutubeWs"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,11,0,10"/>
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="IPSet Filter"/>
+                        <TextBlock Style="{StaticResource SectionHint}" Text="«Загруженный список» действует на адреса из ipset-all.txt. «Любые IP» — пустой файл, правило для всех адресов. «Отключён» — заглушка, не совпадающая ни с одним IP. Реальные адреса сохраняются в ipset-all.txt.backup."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <RadioButton x:Name="IpLoaded" Style="{StaticResource OptionChip}" Content="Загруженный список" Tag="loaded" GroupName="IpSetMode"/>
+                            <RadioButton x:Name="IpAny" Style="{StaticResource OptionChip}" Content="Любые IP" Tag="any" GroupName="IpSetMode"/>
+                            <RadioButton x:Name="IpNone" Style="{StaticResource OptionChip}" Content="Отключён" Tag="none" GroupName="IpSetMode"/>
+                        </StackPanel>
+
+                        <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,12,0,11"/>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnApply" Style="{StaticResource Button.Primary}" Height="39" Padding="17,0" Click="BtnApply_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Check}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Применить настройки ядра" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnReload" Style="{StaticResource Button.Ghost}" Height="39" Padding="12,0" Margin="6,0,0,0" Click="BtnReload_Click">
+                                    <TextBlock Text="Сбросить изменения" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="OptionsFeedback" Style="{StaticResource T.Muted}" FontSize="11.8" Margin="1,11,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="10.8" Foreground="{StaticResource Brush.Dim}" Margin="1,9,0,0" TextWrapping="Wrap" Text="Меняются только служебные файлы ядра; .bat-профили и списки доменов не редактируются. Активное запущенное ядро применяется сразу — служба перезапускается."/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Support report -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="22,19" Background="{DynamicResource Brush.HeroIdle}" BorderBrush="{DynamicResource Brush.AccentBorder}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1">
+                                    <Path Width="21" Height="21" Stretch="Uniform" Data="{StaticResource Icon.Document}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource T.H3}" FontSize="19" Text="Отчёт для поддержки"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,2,0,0" Text="Один архив, который можно отправить хосту"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,14,0,0" Text="Соберёт версию приложения, состояние службы и ядер, переключатели, DNS, результаты проверки целей, последние записи журнала и поиск возможных конфликтов. Ничего не отправляет в сеть — только сохраняет zip локально."/>
+                            <Button x:Name="BtnReport" Style="{StaticResource Button.Primary}" Height="44" Padding="18,0" Margin="0,16,0,0" HorizontalAlignment="Left" Click="BtnReport_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Download}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="BtnReportText" Text="Собрать диагностический отчёт" Margin="9,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="ReportStatus" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,11,0,0" TextWrapping="Wrap" Text="Отчёт ещё не создавался."/>
+                            <Border x:Name="ReportPathPanel" Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="10" Padding="11,9" Margin="0,10,0,0" Visibility="Collapsed">
+                                <TextBlock x:Name="ReportPathText" Style="{StaticResource T.Mono}" FontSize="10.5" Foreground="{StaticResource Brush.TextSoft}" TextWrapping="Wrap"/>
+                            </Border>
+                            <StackPanel x:Name="ReportButtons" Orientation="Horizontal" Margin="0,11,0,0" Visibility="Collapsed">
+                                <Button Style="{StaticResource Button.Secondary}" Height="34" Padding="12,0" Click="BtnOpenReports_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Folder}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Открыть папку отчётов" Margin="7,0,0,0" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnCopyPath" Style="{StaticResource Button.Ghost}" Height="34" Padding="10,0" Margin="5,0,0,0" Click="BtnCopyPath_Click">
+                                    <TextBlock Text="Копировать путь" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="21,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Shield}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.H3}" Text="Что попадёт в отчёт" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" LineHeight="20" Margin="0,11,0,0" TextWrapping="Wrap" Text="• Версия программы, ОС и установленных ядер.&#x0a;• Служба zapret: состояние, тип запуска, выбранная стратегия.&#x0a;• Списки — только количество строк, размер и SHA-256, без содержимого.&#x0a;• DNS-адаптеры, режим DoH и проверка целей.&#x0a;• Другие DPI-обходчики, VPN-процессы, записи YouTube в hosts.&#x0a;• Последние 3000 строк сегодняшнего журнала."/>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,14,0,11"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="13" Height="13" Stretch="Uniform" Data="{StaticResource Icon.Lock}" Stroke="{StaticResource Brush.Muted}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="7,0,0,0" TextWrapping="Wrap" MaxWidth="310" Text="Не включает токен GitHub, settings.json, содержимое ваших списков и пароли."/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,286 @@
+<UserControl x:Class="ZapretControl.Views.OverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource Font.Ui}">
+    <UserControl.Resources>
+        <Style x:Key="QuickAction" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="11" Padding="10,9">
+                            <ContentPresenter HorizontalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.SurfaceAlt}"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.75"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="34,22,30,32">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                <TextBlock Style="{StaticResource T.Eyebrow}" Text="ЦЕНТР УПРАВЛЕНИЯ"/>
+                <TextBlock Style="{StaticResource T.H1}" Text="Состояние обхода" Margin="0,5,0,0"/>
+                <TextBlock Style="{StaticResource T.Subtitle}" Text="Что происходит с подключением сейчас — и что можно сделать в один клик." Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <!-- Connection hero -->
+            <Border x:Name="HeroCard" Grid.Row="1" Style="{StaticResource Card}" Background="{StaticResource Brush.HeroIdle}"
+                    BorderBrush="{StaticResource Brush.Border}" CornerRadius="20" Padding="0" ClipToBounds="True">
+                <Grid>
+                    <!-- quiet architectural lines behind content -->
+                    <Canvas IsHitTestVisible="False" ClipToBounds="True" Opacity="0.45">
+                        <Path Data="M 0 255 C 190 180, 360 330, 620 212 S 950 110, 1200 220" Stroke="#142C3A46" StrokeThickness="1" Canvas.Left="-20" Canvas.Top="20"/>
+                        <Path Data="M 0 275 C 190 200, 360 350, 620 232 S 950 130, 1200 240" Stroke="#102430" StrokeThickness="1" Canvas.Left="-20" Canvas.Top="20"/>
+                        <Path Data="M 0 295 C 190 220, 360 370, 620 252 S 950 150, 1200 260" Stroke="#0E1E2A" StrokeThickness="1" Canvas.Left="-20" Canvas.Top="20"/>
+                    </Canvas>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="300"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="30,25,8,26" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="HeroEyebrowDot" Width="7" Height="7" Fill="{StaticResource Brush.Muted}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="HeroEyebrow" Text="СИСТЕМНЫЙ ОБХОД" Style="{StaticResource T.Eyebrow}" Margin="8,0,0,0" Foreground="{StaticResource Brush.Muted}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="HeroTitle" Style="{StaticResource T.H1}" FontSize="37" Text="Обход остановлен" Margin="0,10,0,0"/>
+                            <TextBlock x:Name="HeroStrategy" Style="{StaticResource T.H3}" Foreground="{StaticResource Brush.TextSoft}" FontWeight="Normal" Margin="0,7,0,0" Text="Стратегия не выбрана" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="HeroDescription" Style="{StaticResource T.Body}" MaxWidth="580" HorizontalAlignment="Left" Margin="0,10,0,0" Text="Включите обход — приложение установит службу Windows с автозапуском и проверит доступность сервисов."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                                <Button x:Name="BtnToggle" Style="{StaticResource Button.Primary}" Height="46" Padding="20,0" Click="BtnToggle_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path x:Name="BtnToggleIcon" Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Play}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="BtnToggleText" Text="Запустить обход" Margin="9,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnDiagnose" Style="{StaticResource Button.Secondary}" Height="46" Padding="18,0" Margin="10,0,0,0" Click="BtnDiagnose_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path x:Name="BtnDiagnoseIcon" Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Pulse}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="BtnDiagnoseText" Text="Проверить доступ" Margin="9,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock x:Name="HeroFeedback" Style="{StaticResource T.Muted}" Margin="2,11,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+
+                        <Grid Grid.Column="1" Width="260" Height="270" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="6,0,14,0">
+                            <Ellipse x:Name="OrbGlow" Width="260" Height="260" Opacity="0" IsHitTestVisible="False">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Color="#66C9F76B" Offset="0.32"/>
+                                        <GradientStop Color="#24C9F76B" Offset="0.62"/>
+                                        <GradientStop Color="#00C9F76B" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse x:Name="OrbHalo" Width="216" Height="216" Stroke="#20C9F76B" StrokeThickness="1" IsHitTestVisible="False"/>
+                            <Ellipse x:Name="OrbitEllipse" Width="196" Height="196" Stroke="{DynamicResource Brush.OrbRing}" StrokeThickness="2" StrokeDashArray="2 6.5" StrokeDashCap="Round" Opacity="0.9" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                <Ellipse.RenderTransform><RotateTransform x:Name="OrbitRotate" Angle="0"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse x:Name="OrbRing" Width="158" Height="158" Stroke="{StaticResource Brush.Border}" StrokeThickness="1.2" IsHitTestVisible="False"/>
+                            <Ellipse x:Name="OrbCore" Width="132" Height="132" IsHitTestVisible="False">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#223028" Offset="0"/><GradientStop Color="#101921" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                                <Ellipse.Stroke>
+                                    <SolidColorBrush x:Name="OrbCoreStroke" Color="#314455"/>
+                                </Ellipse.Stroke>
+                                <Ellipse.StrokeThickness>1.6</Ellipse.StrokeThickness>
+                            </Ellipse>
+                            <Button x:Name="HeroPower" Width="122" Height="122" Click="BtnToggle_Click" Cursor="Hand" ToolTip="Включить или выключить обход">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Hit" Background="#01000000" CornerRadius="61">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hit" Property="Opacity" Value="0.78"/></Trigger>
+                                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hit" Property="Opacity" Value="0.55"/></Trigger>
+                                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Hit" Property="Opacity" Value="0.25"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Path x:Name="OrbGlyph" Width="38" Height="38" Stretch="Uniform" Data="{StaticResource Icon.Power}" Stroke="{StaticResource Brush.TextSoft}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="OrbActionText" Text="ВКЛЮЧИТЬ" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Brush.Muted}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Metric cards -->
+            <Grid Grid.Row="2" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource Card.Dense}" Margin="0,0,6,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource Brush.OkSoft}" VerticalAlignment="Top">
+                            <Path Width="20" Height="20" Stretch="Uniform" Data="{StaticResource Icon.Server}" Stroke="{StaticResource Brush.Ok}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="13,0,0,0">
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="АВТОЗАПУСК СИСТЕМЫ"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Ellipse x:Name="AutoDot" Width="7" Height="7" Fill="{StaticResource Brush.Muted}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="AutoValueText" Style="{StaticResource T.H3}" Text="Проверка…" Margin="7,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="AutoSubText" Style="{StaticResource T.Muted}" Margin="0,5,0,0" Text="Читаю параметры службы Windows…"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Card.Dense}" Margin="5,0,5,0" Cursor="Hand" MouseLeftButtonUp="DnsCard_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource Brush.InfoSoft}" VerticalAlignment="Top">
+                            <Path Width="20" Height="20" Stretch="Uniform" Data="{StaticResource Icon.Dns}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="13,0,0,0">
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="DNS НА ПК"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Ellipse x:Name="DnsDot" Width="7" Height="7" Fill="{StaticResource Brush.Muted}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DnsValueText" Style="{StaticResource T.H3}" Text="Проверка…" Margin="7,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="DnsSubText" Style="{StaticResource T.Muted}" Margin="0,5,0,0" Text="Читаю настройки активного адаптера…"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card.Dense}" Margin="6,0,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource Brush.AccentSoft}" VerticalAlignment="Top">
+                            <Path Width="20" Height="20" Stretch="Uniform" Data="{StaticResource Icon.Cpu}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="13,0,0,0">
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="ЯДРО ОБХОДА"/>
+                            <TextBlock x:Name="CoreValueText" Style="{StaticResource T.H3}" Text="Zapret" Margin="0,5,0,0"/>
+                            <TextBlock x:Name="CoreSubText" Style="{StaticResource T.Muted}" Margin="0,5,0,0" Text="—"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Lower row -->
+            <Grid Grid.Row="3" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.28*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="20,15,18,10">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource T.H3}" Text="Доступность сервисов"/>
+                                <TextBlock x:Name="DiagSummaryText" Style="{StaticResource T.Muted}" Text="Проверка ещё не выполнялась" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="DiagTimeText" Style="{StaticResource T.Muted}" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Top" Text=""/>
+                        </Grid>
+                        <ItemsControl x:Name="DiagItems" Grid.Row="1" Margin="0,7,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2.5,0,2.5">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
+                                        <Ellipse Width="7" Height="7" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{StaticResource Brush.Danger}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPending}" Value="True"><Setter Property="Fill" Value="{StaticResource Brush.Dim}"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Ok}" Value="True"><Setter Property="Fill" Value="{StaticResource Brush.Ok}"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" Foreground="{StaticResource Brush.TextSoft}" FontSize="13"/>
+                                            <TextBlock Text="{Binding Url}" Foreground="{StaticResource Brush.Dim}" FontSize="11" VerticalAlignment="Center" Margin="9,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPending}" Value="True"><Setter Property="Foreground" Value="{StaticResource Brush.Muted}"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Ok}" Value="True"><Setter Property="Foreground" Value="{StaticResource Brush.Ok}"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="3" Text="{Binding Latency}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Grid.Row="2" Style="{StaticResource Button.Ghost}" HorizontalAlignment="Left" Height="34" Padding="10,0" Margin="-8,5,0,0" Click="BtnDiagnose_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                <TextBlock Text="Повторить проверку" Margin="8,0,0,0" FontSize="12.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12,13,12,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource T.H3}" Text="Быстрые действия" Margin="8,4,0,7"/>
+                        <Button Style="{StaticResource QuickAction}" Click="GoAutotune_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource Brush.AccentSoft}">
+                                    <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Sparkle}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Подобрать стратегию заново" FontWeight="SemiBold" FontSize="13"/>
+                                    <TextBlock Text="Проверить все стратегии и собрать личную" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Path Grid.Column="2" Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.ChevronRight}" Stroke="{StaticResource Brush.Dim}" StrokeThickness="1.7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource QuickAction}" Click="GoDns_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource Brush.InfoSoft}">
+                                    <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Dns}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="DNS для Telegram и YouTube" FontWeight="SemiBold" FontSize="13"/>
+                                    <TextBlock Text="Включить защищённый DNS прямо на ПК" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Path Grid.Column="2" Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.ChevronRight}" Stroke="{StaticResource Brush.Dim}" StrokeThickness="1.7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource QuickAction}" Click="GoJournal_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource Brush.VioletSoft}">
+                                    <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Journal}" Stroke="{StaticResource Brush.Violet}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Журнал событий" FontWeight="SemiBold" FontSize="13"/>
+                                    <TextBlock Text="Запуски, проверки и работа автозапуска" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Path Grid.Column="2" Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.ChevronRight}" Stroke="{StaticResource Brush.Dim}" StrokeThickness="1.7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,75 @@
+using System.Windows;
+using System.Windows.Threading;
+using ZapretControl.Services;
+
+namespace ZapretControl;
+
+public partial class App : Application
+{
+    private const string MutexName = @"Local\ZapretControl.SingleInstance.3";
+    private const string ShowEventName = @"Local\ZapretControl.Show.3";
+    private Mutex? _mutex;
+    private EventWaitHandle? _showEvent;
+    private Thread? _showListener;
+    private bool _ownsMutex;
+
+    public AppHost Host { get; private set; } = null!;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        _mutex = new Mutex(true, MutexName, out _ownsMutex);
+        if (!_ownsMutex)
+        {
+            try
+            {
+                using var existing = EventWaitHandle.OpenExisting(ShowEventName);
+                existing.Set();
+            }
+            catch { }
+            Shutdown(0);
+            return;
+        }
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        DispatcherUnhandledException += OnUnhandled;
+        try { Host = new AppHost(); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Не удалось запустить Zapret Control:\n\n" + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+        // Apply the saved accent before any view is created so even the first frame has the chosen colour.
+        AccentTheme.Apply(Host.Bypass.Settings.AccentColor);
+        var window = new MainWindow(Host, e.Args);
+        MainWindow = window;
+        _showListener = new Thread(() =>
+        {
+            try
+            {
+                while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(() => window.RestoreFromTray());
+            }
+            catch { }
+        }) { IsBackground = true, Name = "ZapretControl.SingleInstance" };
+        _showListener.Start();
+        window.Show();
+    }
+
+    private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        try { Host?.Log.Error("СБОЙ", e.Exception.ToString()); } catch { }
+        try
+        {
+            MessageBox.Show("Произошла ошибка интерфейса:\n\n" + e.Exception.Message + "\n\nПодробности сохранены в журнале.", "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch { }
+        e.Handled = true;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try { _showEvent?.Set(); _showEvent?.Dispose(); } catch { }
+        try { if (_ownsMutex) _mutex?.ReleaseMutex(); _mutex?.Dispose(); } catch { }
+        base.OnExit(e);
+    }
+}
