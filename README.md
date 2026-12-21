@@ -337,6 +337,8 @@ Red Hat, Microsoft, Telegram, GitHub или DeepSeek и не заявляет о
 
 Поддержать разработку можно добровольно на Boosty:
 **[boosty.to/taeno/donate](https://boosty.to/taeno/donate)**.
+Поддержать разработку можно добровольно на DonationAlerts:
+**[www.donationalerts.com/r/taeno](https://www.donationalerts.com/r/taeno)**.
 
 *The app is free to use. There are no paid versions or paid features. Voluntary
 donations support development only; they do not purchase the software, a
