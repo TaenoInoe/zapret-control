@@ -1,0 +1,186 @@
+<UserControl x:Class="ZapretControl.Views.NetworkProfilesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="780">
+    <UserControl.Resources>
+        <!-- The app uses a custom dark theme, so the stock light Aero ComboBox is replaced with these controls. -->
+        <Style x:Key="DarkComboItem" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="1">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource Brush.Surface}"/></Trigger>
+                            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource Brush.AccentSoft}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DarkCombo" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+            <Setter Property="Background" Value="{StaticResource Brush.SurfaceDeep}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="11,0,34,0"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboItem}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="ComboBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+                            <Path Width="10" Height="5" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,13,0" Data="M 0 0 L 5 5 L 10 0" Stroke="{StaticResource Brush.TextSoft}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+                            <ToggleButton Focusable="False" ClickMode="Press" Background="Transparent" BorderThickness="0" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide" IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="{StaticResource Brush.SurfaceAlt}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="9" Padding="3" MinWidth="{Binding ActualWidth, ElementName=ComboBorder}" MaxHeight="290">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource Brush.AccentBorder}"/></Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource Brush.Accent}"/><Setter TargetName="ComboBorder" Property="Background" Value="{StaticResource Brush.Surface}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="34,28,34,28">
+            <TextBlock Style="{StaticResource T.Eyebrow}" Text="СЕТЬ И АВТОМАТИЗАЦИЯ"/>
+            <TextBlock Style="{StaticResource T.H1}" Text="Профили сети" Margin="0,5,0,0"/>
+            <TextBlock Style="{StaticResource T.Subtitle}" Text="Дома, на работе или в мобильной точке — своя стратегия, DNS и режим Telegram. Незнакомая сеть ничего не меняет." Margin="0,5,0,0"/>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.03*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource Card}" Padding="22,19">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource Brush.AccentSoft}">
+                                    <Path Width="19" Height="19" Stretch="Uniform" Data="{StaticResource Icon.Wifi}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="9" Text="АКТИВНАЯ СЕТЬ СЕЙЧАС"/>
+                                    <TextBlock x:Name="CurrentNameText" Style="{StaticResource T.H2}" FontSize="22" Text="Определяю сеть…" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock x:Name="CurrentMetaText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap" Text="Читаю активный физический адаптер и шлюз. Настройки не изменяются."/>
+                            <TextBlock x:Name="CurrentProfileText" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Профиль для этой сети пока не сохранён."/>
+                            <TextBlock x:Name="CurrentStateText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,7,0,0" TextWrapping="Wrap" Text=""/>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,14,0,12"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Автопереключение профилей" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="При входе в сохранённую сеть один раз применить её профиль. Отключено по умолчанию. Во время автоподбора, паузы обхода или занятой операции переключение ждёт."/>
+                                </StackPanel>
+                                <CheckBox x:Name="AutoToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="AutoToggle_Changed" Unchecked="AutoToggle_Changed"/>
+                            </Grid>
+                            <TextBlock x:Name="AutoFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,8,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="22,19" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Профиль для этой сети"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" Margin="0,4,0,10" TextWrapping="Wrap" Text="Имя — только подпись. Привязка идёт по сетевому профилю Windows и MAC шлюза. Сохранённые параметры применяются к активной сети при нажатии «Применить» или автоматически при следующем входе в неё."/>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="НАЗВАНИЕ ПРОФИЛЯ" Margin="1,0,0,4"/>
+                            <TextBox x:Name="ProfileNameBox" Style="{StaticResource Input}" Height="36" Padding="10,0" FontSize="12.5" MaxLength="60" AutomationProperties.Name="Название сетевого профиля"/>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="СТРАТЕГИЯ ОБХОДА" Margin="1,11,0,4"/>
+                            <ComboBox x:Name="StrategyBox" Style="{StaticResource DarkCombo}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Стратегия сетевого профиля"/>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="DNS" Margin="1,11,0,4"/>
+                            <ComboBox x:Name="DnsModeBox" Style="{StaticResource DarkCombo}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectionChanged="DnsModeBox_SelectionChanged" AutomationProperties.Name="DNS-политика профиля"/>
+                            <ComboBox x:Name="DnsPresetBox" Style="{StaticResource DarkCombo}" Margin="0,6,0,0" DisplayMemberPath="Title" SelectedValuePath="Id" AutomationProperties.Name="DNS-профиль для включения"/>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="TELEGRAM-ПРОКСИ" Margin="1,11,0,4"/>
+                            <ComboBox x:Name="TgModeBox" Style="{StaticResource DarkCombo}" DisplayMemberPath="Label" SelectedValuePath="Value" AutomationProperties.Name="Режим Telegram-прокси в профиле"/>
+                            <Button x:Name="BtnSaveProfile" Style="{StaticResource Button.Primary}" Height="40" HorizontalAlignment="Left" Padding="17,0" Margin="0,15,0,0" Click="BtnSaveProfile_Click" AutomationProperties.Name="Сохранить профиль сети">
+                                <TextBlock Text="Сохранить профиль" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            </Button>
+                            <TextBlock x:Name="FormFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="22,19">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource T.H3}" Text="Сохранённые профили"/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,4,0,0" Text="Один профиль на одну сеть. «Применить» работает только для активной сейчас сети."/>
+                                </StackPanel>
+                                <Button Style="{StaticResource Button.Icon}" Width="32" Height="32" HorizontalAlignment="Right" Click="BtnRefresh_Click" ToolTip="Определить активную сеть заново" AutomationProperties.Name="Обновить активную сеть">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="ListFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <TextBlock x:Name="ProfilesEmptyText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,16,0,3" TextWrapping="Wrap" Text="Профилей пока нет. Определи активную сеть слева, выбери стратегию и сохрани первый профиль."/>
+                            <ItemsControl x:Name="ProfilesList" Margin="0,10,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="13,11" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <StackPanel Margin="0,0,92,0">
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding NetworkLine}" Style="{StaticResource T.Muted}" FontSize="10.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="8" Padding="7,3" Background="{StaticResource Brush.Surface}">
+                                                        <TextBlock Text="{Binding StateLabel}" FontSize="9.3" FontWeight="SemiBold" Foreground="{Binding StateBrush}"/>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="{Binding StrategyLine}" FontSize="11.8" Foreground="{StaticResource Brush.TextSoft}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                                <TextBlock Text="{Binding DnsLine}" Style="{StaticResource T.Muted}" FontSize="11.2" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding TelegramLine}" Style="{StaticResource T.Muted}" FontSize="11.2" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding LastResult}" Style="{StaticResource T.Muted}" FontSize="10.8" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding LastResultVisibility}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                                                    <Button Style="{StaticResource Button.Secondary}" Height="30" Padding="11,0" Click="BtnApply_Click" Tag="{Binding Id}" IsEnabled="{Binding CanApply}" ToolTip="Применить профиль к активной сейчас сети">
+                                                        <TextBlock Text="Применить" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="3,0,0,0" Click="BtnToggle_Click" Tag="{Binding Id}">
+                                                        <TextBlock Text="{Binding ToggleLabel}" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="3,0,0,0" Click="BtnDelete_Click" Tag="{Binding Id}">
+                                                        <TextBlock Text="Удалить" FontSize="11.5" Foreground="{StaticResource Brush.Danger}"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="16,13" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" Text="КАК ЭТО РАБОТАЕТ"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" TextWrapping="Wrap" Margin="0,6,0,0" Text="• Профиль привязан к текущему сетевому подключению Windows и аппаратному адресу шлюза. Ключ хранится только локально.&#x0a;• «Не менять» оставляет текущие настройки. DNS можно явно включить или вернуть автоматически; Telegram — запустить, остановить или не трогать. Внешний прокси не управляется.&#x0a;• Автопереключение не запускает обход, если он на паузе, и не вмешивается в автоподбор. Незнакомая сеть ничего не меняет.&#x0a;• Автоматическое применение работает, пока Zapret Control открыт или в трее. Профиль не заменяет системные параметры сети постоянно: его действие — применить выбранные настройки при входе в сеть."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

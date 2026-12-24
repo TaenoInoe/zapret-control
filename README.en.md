@@ -1,7 +1,7 @@
 # Zapret Control
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.12.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.13.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,7 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.12.0
+## Features in 3.13.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -54,6 +54,15 @@ DPI-bypass engine**.
   the watchdog disarms and asks you to inspect the log. A manual Stop disables the
   watchdog on purpose; a manual restart is not a failure, and an external proxy is
   never touched. It is not a separate Windows service.
+- **Network-bound profiles.** Bind a saved preset to the active Windows network
+  connection and default gateway MAC. Each profile selects a bypass strategy, a DNS
+  policy (keep, apply a chosen Google/Cloudflare profile, or restore automatic DNS)
+  and a Telegram action (keep, start or stop the embedded proxy). Manual Apply works
+  only on the active network. Optional auto-switch is off by default and applies once
+  when entering a saved network; unknown networks change nothing. It waits during a
+  bypass pause, Autotune or a busy operation, ignores external Telegram proxies, and
+  runs while the GUI is open or in the tray. The opaque local key is a SHA-256 of
+  the network name and gateway address and is never sent anywhere.
 - **Optional availability watchdog.** Off by default. While the GUI is running it
   checks enabled targets periodically and, after repeated degradation, can return to a
   previously confirmed healthy strategy. Notifications are delivered through the tray.

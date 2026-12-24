@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase)
     {
         ["overview"] = "ОБЗОР", ["strategies"] = "СТРАТЕГИИ", ["autotune"] = "АВТОПОДБОР",
-        ["lists"] = "СПИСКИ САЙТОВ", ["telegram"] = "TELEGRAM-ПРОКСИ", ["dns"] = "DNS И СЕТЬ", ["journal"] = "ЖУРНАЛ", ["updates"] = "ОБНОВЛЕНИЯ", ["diagnostics"] = "ДИАГНОСТИКА",
+        ["lists"] = "СПИСКИ САЙТОВ", ["telegram"] = "TELEGRAM-ПРОКСИ", ["networks"] = "СЕТЕВЫЕ ПРОФИЛИ", ["dns"] = "DNS И СЕТЬ", ["journal"] = "ЖУРНАЛ", ["updates"] = "ОБНОВЛЕНИЯ", ["diagnostics"] = "ДИАГНОСТИКА",
         ["settings"] = "НАСТРОЙКИ", ["about"] = "О ПРИЛОЖЕНИИ",
     };
     private readonly OverviewView _overview;
@@ -60,6 +60,14 @@ public partial class MainWindow : Window
     private bool _tgProxyWatchdogWasEnabled;
     private int _tgWatchdogSeenStops;
     private DateTime? _tgWatchdogUnhealthySinceUtc;
+    private NetworkContext? _networkContext;
+    private bool _networkProbeBusy;
+    private bool _networkProfileApplyBusy;
+    private DateTime _lastNetworkProbeUtc = DateTime.MinValue;
+    private volatile bool _networkProbeDirty = true;
+    private string _networkHandledKey = "";
+    private bool _networkProfilesWasEnabled;
+    private NetworkProfilesView? _networkProfiles;
 
     public MainWindow(AppHost host, string[] args)
     {
@@ -77,12 +85,17 @@ public partial class MainWindow : Window
         var telegram = new TelegramProxyView(host);
         var updates = new UpdatesView(host);
         var diagnostics = new DiagnosticsView(host);
+        _networkProfiles = new NetworkProfilesView(host);
         _settings = new SettingsView(host);
         var about = new AboutView(host);
         _pages["overview"] = _overview; _pages["strategies"] = strategies; _pages["lists"] = lists; _pages["autotune"] = _autotune;
         _pages["dns"] = _dns; _pages["journal"] = journal; _pages["telegram"] = telegram; _pages["updates"] = updates; _pages["diagnostics"] = diagnostics; _pages["settings"] = _settings; _pages["about"] = about;
+        _pages["networks"] = _networkProfiles;
         _nav["overview"] = NavOverview; _nav["strategies"] = NavStrategies; _nav["lists"] = NavLists; _nav["autotune"] = NavAutotune;
         _nav["dns"] = NavDns; _nav["journal"] = NavJournal; _nav["telegram"] = NavTelegram; _nav["updates"] = NavUpdates; _nav["diagnostics"] = NavDiagnostics; _nav["settings"] = NavSettings; _nav["about"] = NavAbout;
+        _nav["networks"] = NavNetworks;
+        _networkProfiles.ApplyRequested += (profile, context) => { _ = ApplyNetworkProfileAsync(profile, context, manual: true); };
+        _networkProfiles.ProfilesChanged += () => { _networkHandledKey = ""; _networkProbeDirty = true; _lastNetworkProbeUtc = DateTime.MinValue; };
         _overview.AutotuneRequested += () => Navigate("autotune");
         _overview.DnsRequested += () => Navigate("dns");
         _overview.JournalRequested += () => Navigate("journal");
@@ -91,6 +104,7 @@ public partial class MainWindow : Window
         try { _admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); } catch { }
         InitializeTray();
         _host.Bypass.StateChanged += OnBypassStateChanged;
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged += OnNetworkAddressChanged;
         AccentTheme.Changed += OnAccentChanged;
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
@@ -185,11 +199,13 @@ public partial class MainWindow : Window
         if (_exiting || !_initialized) return;
         _ = CheckPauseTimerAsync();
         _ = CheckTgProxyWatchdogAsync();
+        _ = CheckNetworkProfilesAsync();
         var st = _host.Bypass.GetStatus();
         UpdateShell(st);
         if (_pages[_currentPage] is OverviewView ov) ov.ApplyStatus(st);
         else if (_pages[_currentPage] is SettingsView sv) sv.UpdateLiveStatus();
         else if (_pages[_currentPage] is TelegramProxyView tv) tv.RefreshStatus();
+        else if (_pages[_currentPage] is NetworkProfilesView nv) nv.RefreshLive();
         ConfigureWatchdog();
     }
 
@@ -328,6 +344,136 @@ public partial class MainWindow : Window
         _tgWatchdogUnhealthySinceUtc = null;
         _host.Log.Info(logTag, logMessage);
         try { _tray?.ShowBalloonTip(7000, "Сторож Telegram-прокси", notice, Forms.ToolTipIcon.Warning); } catch { }
+    }
+
+    private void OnNetworkAddressChanged(object? sender, EventArgs e) => _networkProbeDirty = true;
+
+    /// <summary>Active-network detection runs only on start, on NetworkAddressChanged or every 15 seconds as a fallback.
+    /// A profile is applied once when entering its network. Unknown networks and a paused bypass never change settings.</summary>
+    private async Task CheckNetworkProfilesAsync()
+    {
+        if (_networkProbeBusy || _exiting || _captureMode || !_initialized) return;
+        var settings = _host.Bypass.Settings;
+        if (!settings.NetworkProfilesEnabled)
+        {
+            _networkProfilesWasEnabled = false;
+            return;
+        }
+        var now = DateTime.UtcNow;
+        bool firstEnabledTick = !_networkProfilesWasEnabled;
+        if (firstEnabledTick) { _networkProfilesWasEnabled = true; _networkHandledKey = ""; _networkProbeDirty = true; }
+        if (!_networkProbeDirty && now - _lastNetworkProbeUtc < TimeSpan.FromSeconds(15)) return;
+        _networkProbeBusy = true; _networkProbeDirty = false; _lastNetworkProbeUtc = now;
+        try
+        {
+            _networkContext = await _host.NetworkContext.DetectAsync();
+            _networkProfiles?.UpdateContext(_networkContext);
+        }
+        catch (Exception ex) { _host.Log.Warn("СЕТЬ", "Ошибка определения сети для профиля: " + ex.Message); }
+        finally { _networkProbeBusy = false; }
+        var context = _networkContext;
+        if (context is null || context.Key == _networkHandledKey || _networkProfileApplyBusy) return;
+        if (_autotune.IsRunning || _pauseResumeBusy || _tgProxyWatchdogBusy || _host.Bypass.Gate.CurrentCount == 0) { _networkProbeDirty = true; return; }
+        _networkHandledKey = context.Key;
+        var profile = NetworkProfilePolicy.Match(settings.NetworkProfiles, context.Key);
+        if (profile is null)
+        {
+            settings.LastNetworkProfileUtc = DateTime.UtcNow;
+            settings.LastNetworkProfileResult = $"Сеть «{context.Label}» не привязана к профилю — настройки не менялись.";
+            _host.Store.Save(settings);
+            _host.Log.Info("СЕТЬ", settings.LastNetworkProfileResult);
+            return;
+        }
+        var pause = _host.Bypass.GetPauseInfo();
+        if (pause.IsActive)
+        {
+            string skipped = "Обход на паузе — автоматическое применение отложено до следующей смены сети или ручного «Применить».";
+            settings.LastNetworkProfileUtc = DateTime.UtcNow; settings.LastNetworkProfileResult = skipped;
+            _host.Store.Save(settings);
+            _host.Log.Info("СЕТЬ", $"Профиль «{profile.Name}» для «{context.Label}»: {skipped}");
+            return;
+        }
+        await ApplyNetworkProfileAsync(profile, context, manual: false);
+    }
+
+    private async Task ApplyNetworkProfileAsync(NetworkProfile profile, NetworkContext? detected, bool manual)
+    {
+        if (_networkProfileApplyBusy || _exiting) return;
+        var settings = _host.Bypass.Settings;
+        var context = detected ?? _networkContext;
+        if (context is null || !string.Equals(context.Key, profile.NetworkKey, StringComparison.OrdinalIgnoreCase))
+        {
+            string wrong = "Эта сеть сейчас не активна — профиль не применён.";
+            settings.LastNetworkProfileUtc = DateTime.UtcNow; settings.LastNetworkProfileResult = wrong; _host.Store.Save(settings);
+            if (manual) _networkProfiles?.ShowMessage(wrong, false);
+            return;
+        }
+        if (_autotune.IsRunning || _host.Bypass.Gate.CurrentCount == 0) { _networkProfiles?.ShowMessage("Сейчас выполняется автоподбор или смена обхода — повторите после завершения.", false); return; }
+        _networkProfileApplyBusy = true;
+        var results = new List<string>(); bool allOk = true;
+        string tag = manual ? "вручную" : "автоматически при входе в сеть";
+        _host.Log.Info("СЕТЬ", $"Применяю профиль «{profile.Name}» для «{context.Label}» {tag}…");
+        if (manual) _networkProfiles?.ShowMessage("Применяю профиль…", true);
+        try
+        {
+            // DNS policy is explicit per profile. "keep" never touches system resolvers.
+            string dnsMode = NetworkProfilePolicy.NormalizeDnsMode(profile.DnsMode);
+            if (dnsMode == "preset")
+            {
+                var preset = DnsService.FindPreset(profile.DnsPresetId);
+                if (preset is null) { results.Add("DNS: профиль не найден"); allOk = false; }
+                else
+                {
+                    var r = await _host.Dns.ApplyPresetAsync(preset.Id, settings, _host.Store);
+                    results.Add(r.Ok ? $"DNS: {preset.Title}" : "DNS: " + r.Message); if (!r.Ok) allOk = false;
+                }
+            }
+            else if (dnsMode == "automatic")
+            {
+                var r = await _host.Dns.RestoreAutomaticAsync(settings, _host.Store);
+                results.Add(r.Ok ? "DNS: автоматически" : "DNS: " + r.Message); if (!r.Ok) allOk = false;
+            }
+            // Telegram mode only manages our embedded proxy. An external instance is never stopped or restarted.
+            string tgMode = NetworkProfilePolicy.NormalizeTelegramMode(profile.TelegramMode);
+            if (tgMode != "keep")
+            {
+                var tg = _host.TgWsProxy.GetState();
+                if (tg.ExternalInstanceRunning) { results.Add("Telegram: внешний экземпляр не трогаю"); if (tgMode == "start") allOk = false; }
+                else if (tgMode == "start")
+                {
+                    if (tg.Running && tg.Listening) results.Add("Telegram: уже работает");
+                    else { var r = await _host.TgWsProxy.StartAsync(); results.Add(r.Ok ? "Telegram: запущен" : "Telegram: " + r.Message); if (!r.Ok) allOk = false; }
+                }
+                else if (tgMode == "stop")
+                {
+                    if (!tg.Running) results.Add("Telegram: уже остановлен");
+                    else { var r = await _host.TgWsProxy.StopAsync(); results.Add(r.Ok ? "Telegram: остановлен" : "Telegram: " + r.Message); if (!r.Ok) allOk = false; }
+                }
+            }
+            var strategy = _host.Bypass.ScanStrategies().FirstOrDefault(s => s.EngineId == profile.EngineId && s.FileName.Equals(profile.StrategyFileName, StringComparison.OrdinalIgnoreCase));
+            if (strategy is null) { results.Add("обход: выбранная стратегия больше не найдена"); allOk = false; }
+            else
+            {
+                bool already = settings.ActiveEngineId == strategy.EngineId && settings.ActiveStrategy.Equals(strategy.FileName, StringComparison.OrdinalIgnoreCase) && _host.Bypass.GetStatus().Running;
+                if (already) results.Add("обход: стратегия уже активна");
+                else
+                {
+                    var r = await _host.Bypass.StartAsync(strategy, persist: true, autoStart: settings.ServiceAutoStart);
+                    results.Add(r.Ok ? $"обход: {strategy.FileName}" : "обход: " + r.Message); if (!r.Ok) allOk = false;
+                }
+            }
+            string summary = string.Join(" · ", results);
+            profile.LastAppliedUtc = DateTime.UtcNow; profile.LastResult = summary;
+            settings.LastNetworkProfileUtc = DateTime.UtcNow; settings.LastNetworkProfileResult = summary;
+            _networkHandledKey = context.Key;
+            _host.Store.Save(settings);
+            if (allOk) _host.Log.Success("СЕТЬ", $"Профиль «{profile.Name}» применён: {summary}.");
+            else _host.Log.Warn("СЕТЬ", $"Профиль «{profile.Name}» применён с замечаниями: {summary}.");
+            if (manual) _networkProfiles?.ShowMessage(summary, allOk);
+            try { if (!manual) _tray?.ShowBalloonTip(6500, allOk ? "Профиль сети применён" : "Профиль сети применён частично", $"«{context.Label}» → {profile.Name}: {summary}", allOk ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
+        }
+        catch (Exception ex) { _host.Log.Error("СЕТЬ", "Ошибка применения сетевого профиля: " + ex.Message); _networkProfiles?.ShowMessage("Ошибка: " + ex.Message, false); }
+        finally { _networkProfileApplyBusy = false; UpdateShell(); }
     }
 
     /// <summary>The bypass availability watchdog is strictly opt-in. It runs only while this desktop process is alive.</summary>
@@ -513,6 +659,7 @@ public partial class MainWindow : Window
         if (_exiting) return;
         _exiting = true;
         _poll?.Stop();
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged -= OnNetworkAddressChanged;
         try
         {
             if (_autotune.IsRunning) { _autotune.RequestCancel(); await _autotune.WaitForIdleAsync(15000); }
@@ -911,6 +1058,7 @@ public partial class MainWindow : Window
                 DnsView dv => dv.OnShownAsync(),
                 JournalView jv => jv.OnShownAsync(),
                 TelegramProxyView tgv => tgv.OnShownAsync(),
+                NetworkProfilesView nv => nv.OnShownAsync(),
                 UpdatesView uv => uv.OnShownAsync(),
                 DiagnosticsView dgv => dgv.OnShownAsync(),
                 SettingsView setv => setv.OnShownAsync(),

@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 7;
+    public int SchemaVersion { get; set; } = 8;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -70,7 +70,32 @@ public sealed class AppSettings
     public bool TgProxyWatchdogEnabled { get; set; }
     public string LastTgProxyWatchdogResult { get; set; } = "";
     public DateTime? LastTgProxyWatchdogUtc { get; set; }
+    /// <summary>Optional network-bound presets. Automatic switching is opt-in; an unknown network never changes anything.</summary>
+    public bool NetworkProfilesEnabled { get; set; }
+    public List<NetworkProfile> NetworkProfiles { get; set; } = new();
+    public string LastNetworkProfileResult { get; set; } = "";
+    public DateTime? LastNetworkProfileUtc { get; set; }
     public bool FirstRunCompleted { get; set; }
+}
+
+public sealed class NetworkProfile
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "";
+    /// <summary>Opaque SHA-256 fingerprint of the Windows network profile and default gateway MAC/IP.</summary>
+    public string NetworkKey { get; set; } = "";
+    public string NetworkLabel { get; set; } = "";
+    public string AdapterLabel { get; set; } = "";
+    public string EngineId { get; set; } = "";
+    public string StrategyFileName { get; set; } = "";
+    /// <summary>keep | preset | automatic</summary>
+    public string DnsMode { get; set; } = "keep";
+    public string DnsPresetId { get; set; } = "";
+    /// <summary>keep | start | stop</summary>
+    public string TelegramMode { get; set; } = "keep";
+    public bool Enabled { get; set; } = true;
+    public DateTime? LastAppliedUtc { get; set; }
+    public string LastResult { get; set; } = "";
 }
 
 public sealed class DnsBackup
@@ -150,6 +175,7 @@ public sealed class StrategyDescriptor : ObservableObject
     [JsonIgnore] public string StatusText => IsActive ? "Активна" : "";
     [JsonIgnore] public string Key => $"{EngineId}|{FileName}";
     [JsonIgnore] public string Summary => $"{EngineName} {EngineVersion}  ·  {ProfileCount} {(ProfileCount % 10 == 1 && ProfileCount % 100 != 11 ? "профиль" : "профилей")}";
+    public override string ToString() => string.IsNullOrWhiteSpace(DisplayName) ? FileName : DisplayName;
 }
 
 public sealed class ProbeOutcome
@@ -199,6 +225,7 @@ public sealed class DnsPreset
     public string Subtitle { get; set; } = "";
     public List<string> Servers { get; set; } = new();
     public List<DnsServerTemplate> Templates { get; set; } = new();
+    public override string ToString() => string.IsNullOrWhiteSpace(Title) ? Id : Title;
 }
 
 public sealed class DnsServerTemplate

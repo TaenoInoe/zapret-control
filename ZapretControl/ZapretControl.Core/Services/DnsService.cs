@@ -162,13 +162,14 @@ if($global -match '(?im)\b(enabled|disabled|auto)\b'){ $mode=$Matches[1].ToLower
     {
         var backup = settings.DnsBackup;
         var current = await QueryStatusAsync(null, ct).ConfigureAwait(false);
-        var adapters = backup?.Adapters.Count > 0
-            ? backup.Adapters
-            : current.Adapters.Select(a => new DnsAdapterBackup { Name = a.Name, Index = a.Index, WasStatic = false, Servers = a.Servers.ToList() }).ToList();
-        if (adapters.Count == 0) return OperationResult.Fail("Нет активных адаптеров для восстановления.");
+        if (current.Adapters.Count == 0) return OperationResult.Fail("Нет активных адаптеров для восстановления.");
         _log.Info("DNS", "Возвращаю автоматическое получение DNS (как было до включения).");
-        foreach (var a in adapters)
+        // Operate on adapters of the network that is active now. A backup captured on another interface (for example
+        // Ethernet at home vs Wi-Fi at work) must not make restore modify an absent adapter and leave this one static.
+        foreach (var active in current.Adapters)
         {
+            var a = backup?.Adapters.FirstOrDefault(b => b.Name.Equals(active.Name, StringComparison.OrdinalIgnoreCase))
+                ?? new DnsAdapterBackup { Name = active.Name, Index = active.Index, WasStatic = false };
             if (a.WasStatic && a.Servers.Count > 0)
             {
                 var r1 = await ProcessRunner.RunAsync("netsh.exe", new[] { "interface", "ipv4", "set", "dnsservers", "name=" + a.Name, "static", a.Servers[0], "primary", "validate=no" }, 15000, null, ct).ConfigureAwait(false);

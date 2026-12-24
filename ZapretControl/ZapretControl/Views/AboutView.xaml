@@ -32,7 +32,7 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Zapret Control" FontFamily="{StaticResource Font.Display}" FontSize="31" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" VerticalAlignment="Center"/>
                             <Border Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="13,3,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="VersionBadge" Text="Версия 3.12.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}"/>
+                                <TextBlock x:Name="VersionBadge" Text="Версия 3.13.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}"/>
                             </Border>
                             <Border Background="{StaticResource Brush.SurfaceAlt}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="7,3,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="WPF · .NET 10" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Muted}"/>

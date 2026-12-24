@@ -230,6 +230,13 @@ public sealed class BackupService
         dst.WatchdogGoodStrategy = src.WatchdogGoodStrategy; dst.WatchdogGoodSinceUtc = src.WatchdogGoodSinceUtc;
         dst.LastWatchdogCheckUtc = src.LastWatchdogCheckUtc; dst.LastWatchdogResult = src.LastWatchdogResult;
         dst.TgProxyWatchdogEnabled = src.TgProxyWatchdogEnabled;
+        dst.NetworkProfilesEnabled = src.NetworkProfilesEnabled;
+        dst.NetworkProfiles = (src.NetworkProfiles ?? new()).Select(p => new NetworkProfile
+        {
+            Id = p.Id, Name = p.Name, NetworkKey = p.NetworkKey, NetworkLabel = p.NetworkLabel, AdapterLabel = p.AdapterLabel,
+            EngineId = p.EngineId, StrategyFileName = p.StrategyFileName, DnsMode = p.DnsMode, DnsPresetId = p.DnsPresetId,
+            TelegramMode = p.TelegramMode, Enabled = p.Enabled,
+        }).ToList();
         // Do not restore timestamps of diagnostics/update checks or first-run state from another machine.
     }
 

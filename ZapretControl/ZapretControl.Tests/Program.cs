@@ -498,7 +498,7 @@ switch (mode)
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 7, "new settings normalize watchdog interval and threshold");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 8, "new settings normalize watchdog interval and threshold");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);
@@ -626,6 +626,26 @@ switch (mode)
             var watchBackup = new AppSettings { TgProxyWatchdogEnabled = true, LastTgProxyWatchdogResult = "old diagnostic text" };
             BackupService.ApplySettings(restoreTarget, watchBackup);
             Check(restoreTarget.TgProxyWatchdogEnabled && restoreTarget.LastTgProxyWatchdogResult == "", "settings backup restores the Telegram watchdog preference but not old diagnostic state");
+
+            // 6e. Network-bound profiles: opaque stable keys, one enabled match, safe normalization and backup copies.
+            string netKeyA = NetworkIdentityPolicy.Key("Cudy-A85C-5G", "80-af-ca-64-a8-5c", "192.168.10.1");
+            string netKeySame = NetworkIdentityPolicy.Key(" cudy-a85c-5g ", "80:AF:CA:64:A8:5C", "10.0.0.1");
+            string netKeyMacDiff = NetworkIdentityPolicy.Key("Cudy-A85C-5G", "80-AF-CA-64-A8-5D", "192.168.10.1");
+            string netKeyIpFallback = NetworkIdentityPolicy.Key("Cudy-A85C-5G", "", "192.168.10.1");
+            Check(netKeyA.Length == 24 && netKeyA == netKeySame && netKeyA != netKeyMacDiff && netKeyA != netKeyIpFallback && netKeyA != NetworkIdentityPolicy.Key("Other-WiFi", "80-AF-CA-64-A8-5C", "192.168.10.1"), "network key ignores case/MAC formatting but distinguishes router/profile");
+            var ctxWifi = NetworkIdentityPolicy.Create("Cudy-A85C-5G", "Wi-Fi", "Intel Wireless 802.11ac", "Native 802.11", "80-af-ca-64-a8-5c", "192.168.10.1");
+            var ctxEth = NetworkIdentityPolicy.Create("Office LAN", "Ethernet 2", "Intel Ethernet", "802.3", "", "10.10.0.1");
+            Check(ctxWifi.Key == netKeyA && ctxWifi.InterfaceKind == "Wi-Fi" && ctxWifi.GatewayMac == "80:AF:CA:64:A8:5C" && ctxEth.InterfaceKind == "Ethernet" && ctxEth.Gateway == "10.10.0.1", "network context classifies Wi-Fi/Ethernet and preserves opaque key data");
+            var profileHome = new NetworkProfile { Id = "home", Name = "Дом", NetworkKey = netKeyA, Enabled = true, StrategyFileName = "general.bat", EngineId = "modern-2.0.0" };
+            var profileWork = new NetworkProfile { Id = "work", Name = "Работа", NetworkKey = netKeyMacDiff, Enabled = true };
+            Check(NetworkProfilePolicy.Match(new[] { profileWork, profileHome }, netKeySame)?.Id == "home" && NetworkProfilePolicy.Match(new[] { profileWork }, netKeySame) is null, "only an enabled profile bound to the active network matches");
+            profileHome.Enabled = false;
+            Check(NetworkProfilePolicy.Match(new[] { profileHome }, netKeyA) is null, "disabled network profile never auto-applies");
+            Check(NetworkProfilePolicy.NormalizeDnsMode("automatic") == "automatic" && NetworkProfilePolicy.NormalizeDnsMode("bad") == "keep" && NetworkProfilePolicy.NormalizeTelegramMode("START") == "start" && NetworkProfilePolicy.NormalizeTelegramMode(null) == "keep", "unknown DNS/Telegram profile policies fail safe to no change");
+            var profileBackup = new AppSettings { NetworkProfilesEnabled = true, NetworkProfiles = new List<NetworkProfile> { new() { Id = "backup-home", Name = "Дом", NetworkKey = netKeyA, StrategyFileName = "general.bat", DnsMode = "automatic", TelegramMode = "stop", LastResult = "old" } } };
+            BackupService.ApplySettings(restoreTarget, profileBackup);
+            Check(restoreTarget.NetworkProfilesEnabled && restoreTarget.NetworkProfiles.Count == 1 && restoreTarget.NetworkProfiles[0].Name == "Дом" && restoreTarget.NetworkProfiles[0].DnsMode == "automatic" && restoreTarget.NetworkProfiles[0].TelegramMode == "stop" && restoreTarget.NetworkProfiles[0].LastResult == "" && !ReferenceEquals(restoreTarget.NetworkProfiles[0], profileBackup.NetworkProfiles[0]), "backup restores network profile definitions as private copies without old apply results");
+            restoreTarget.NetworkProfiles[0].Name = "Изменено"; Check(profileBackup.NetworkProfiles[0].Name == "Дом", "restored network profiles do not alias backup objects");
 
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");
