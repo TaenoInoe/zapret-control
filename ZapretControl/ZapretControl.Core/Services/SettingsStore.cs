@@ -89,7 +89,8 @@ public sealed class SettingsStore
         if (string.IsNullOrWhiteSpace(s.ActiveStrategy)) s.ActiveStrategy = "general (AUTO-BEST-2).bat";
         if (string.IsNullOrWhiteSpace(s.ActiveEngineId)) s.ActiveEngineId = "classic-1.9.9d";
         // Migrate installations that still point at the former private release channel.
-        if (string.IsNullOrWhiteSpace(s.UpdateRepo) || string.Equals(s.UpdateRepo.Trim(), AppSettings.LegacyPrivateUpdateRepo, StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(s.UpdateRepo) || string.Equals(s.UpdateRepo.Trim(), AppSettings.LegacyPrivateUpdateRepo, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(s.UpdateRepo.Trim(), AppSettings.FormerPublicUpdateRepo, StringComparison.OrdinalIgnoreCase))
             s.UpdateRepo = AppSettings.DefaultUpdateRepo;
         // Older settings could deserialize a null list for targets.
         foreach (var t in s.Targets)

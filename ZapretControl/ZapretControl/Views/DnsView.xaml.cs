@@ -21,6 +21,7 @@ public partial class DnsView : UserControl
     {
         InitializeComponent();
         _host = host;
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(DnsDiagSummary, System.Windows.Automation.AutomationLiveSetting.Polite);
         DnsDiagList.ItemsSource = _diagRows;
         var saved = DnsService.FindPreset(host.Bypass.Settings.DnsPreset)?.Id ?? "google-cloudflare";
         _selectedId = saved;
@@ -51,7 +52,7 @@ public partial class DnsView : UserControl
         _diagBusy = true;
         BtnDnsDiag.IsEnabled = false; BtnDnsDiagText.Text = "Проверяю…";
         _diagRows.Clear(); DnsDiagAdvice.Visibility = Visibility.Collapsed; DnsDiagTime.Visibility = Visibility.Collapsed;
-        DnsDiagSummary.Text = "Проверяю Google и Cloudflare через DoH и UDP/53. Настройки не изменяются…";
+                    DnsDiagSummary.Text = "Проверяю Google и Cloudflare через DoH, DoT/853 и UDP/53. Настройки не изменяются…";
         try
         {
             if (_dns.Adapters.Count == 0 && string.IsNullOrEmpty(_dns.DohMode)) { _dns = await _host.Dns.QueryStatusAsync(_selectedId); ApplyStatus(); }
@@ -65,7 +66,7 @@ public partial class DnsView : UserControl
                     Latency = row.Ok ? $"{row.LatencyMs} мс" : "—", StatusBrush = Res(row.Ok ? "Brush.Ok" : "Brush.Danger"),
                 });
             }
-            DnsDiagSummary.Text = report.Summary;
+                        DnsDiagSummary.Text = Localizer.IsEnglish ? report.SummaryEn : report.Summary;
             DnsDiagAdvice.Text = report.Advice; DnsDiagAdvice.Visibility = Visibility.Visible;
             DnsDiagTime.Text = $"Проверено {report.CheckedAtLocal:HH:mm:ss} · только диагностика, DNS-настройки не менялись"; DnsDiagTime.Visibility = Visibility.Visible;
             _host.Log.Info("DNS", $"Диагностика: {report.Summary} {string.Join("; ", report.Rows.Select(r => $"{r.Title}: {(r.Ok ? $"{r.LatencyMs} мс" : r.Status)}"))}");

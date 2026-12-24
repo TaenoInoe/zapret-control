@@ -49,6 +49,12 @@ public static class UiTranslator
         ["БЫСТРЫЕ РЕЖИМЫ"]="QUICK MODES", ["Три персональных ярлыка стратегий. Назначьте на режим выбранную в «Стратегиях» активную стратегию; запуск использует обычную службу Windows и не меняет DNS, Telegram или профили сети."]="Three personal strategy shortcuts. Assign the currently active strategy from Strategies to a mode; starting it uses the normal Windows service and does not change DNS, Telegram or network profiles.",
         ["ИГРЫ"]="GAMES", ["ВИДЕО"]="VIDEO", ["МИНИМУМ"]="MINIMUM", ["Запустить"]="Start", ["Назначить"]="Assign", ["Убрать назначение"]="Remove assignment", ["Назначенная стратегия"]="Assigned strategy",
         ["Назначить активную стратегию из раздела «Стратегии»"]="Assign the active strategy from the Strategies page",
+        ["Проверяю Google и Cloudflare через DoH, DoT/853 и UDP/53. Настройки не изменяются…"]="Checking Google and Cloudflare via DoH, DoT/853 and UDP/53. Settings are not changed…",
+        ["TLS не проверен"]="TLS validation failed", ["обрыв соединения"]="connection closed", ["некорректный ответ"]="invalid response",
+        ["Защищённый TLS-канал и A-ответ example.com получены."]="Secure TLS channel established and example.com A answer received.",
+        ["TLS-соединение установлено, но DNS-ответ не подтверждает работу резолвера."]="TLS connection established, but the DNS answer does not confirm a working resolver.",
+        ["DoT-сервер вернул недопустимую длину DNS-сообщения."]="The DoT server returned an invalid DNS message length.",
+        ["TLS/DNS-обмен по порту 853 не завершился за 5 секунд. Возможно, порт ограничен сетью."]="TLS/DNS exchange on port 853 did not finish within 5 seconds. The network may restrict this port.",
     };
     private static readonly Dictionary<string, string> ManualTemplates = new(StringComparer.Ordinal)
     {

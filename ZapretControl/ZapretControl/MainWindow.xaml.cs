@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -14,6 +15,14 @@ namespace ZapretControl;
 
 public partial class MainWindow : Window
 {
+    private static readonly string[] NavOrder = { "overview", "strategies", "lists", "autotune", "telegram", "networks", "history", "dns", "journal", "updates", "diagnostics", "settings", "about" };
+    private static readonly Dictionary<Key, string> NumberShortcuts = new()
+    {
+        [Key.D1] = "overview", [Key.D2] = "strategies", [Key.D3] = "lists", [Key.D4] = "autotune", [Key.D5] = "telegram",
+        [Key.D6] = "networks", [Key.D7] = "history", [Key.D8] = "dns", [Key.D9] = "diagnostics", [Key.D0] = "settings",
+        [Key.NumPad1] = "overview", [Key.NumPad2] = "strategies", [Key.NumPad3] = "lists", [Key.NumPad4] = "autotune", [Key.NumPad5] = "telegram",
+        [Key.NumPad6] = "networks", [Key.NumPad7] = "history", [Key.NumPad8] = "dns", [Key.NumPad9] = "diagnostics", [Key.NumPad0] = "settings",
+    };
     private readonly AppHost _host;
     private readonly string[] _args;
     private readonly Dictionary<string, FrameworkElement> _pages = new(StringComparer.OrdinalIgnoreCase);
@@ -75,6 +84,9 @@ public partial class MainWindow : Window
     public MainWindow(AppHost host, string[] args)
     {
         InitializeComponent();
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(TopStatusText, System.Windows.Automation.AutomationLiveSetting.Polite);
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(SideStatusTitle, System.Windows.Automation.AutomationLiveSetting.Polite);
         _host = host;
         _args = args;
         _captureDir = ArgValue("--capture-all");
@@ -193,6 +205,34 @@ public partial class MainWindow : Window
     private void Notify(int timeout, string title, string text, Forms.ToolTipIcon icon)
     {
         try { _tray?.ShowBalloonTip(timeout, UiTranslator.Message(title), UiTranslator.Message(text), icon); } catch { }
+    }
+
+    /// <summary>Keyboard access to every area without a mouse: F1 help, Ctrl+Tab / Ctrl+Shift+Tab linear navigation,
+    /// Ctrl+1…9, Ctrl+0 direct pages and Alt+Left/Right previous/next. Text fields keep ordinary typing shortcuts.</summary>
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var mods = Keyboard.Modifiers;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.F1 && mods == ModifierKeys.None)
+        {
+            e.Handled = true;
+            try { new WikiWindow { Owner = this }.ShowDialog(); }
+            catch (Exception ex) { _host.Log.Error("СПРАВКА", "Не удалось открыть Wiki: " + ex.Message); }
+            return;
+        }
+        if (mods == ModifierKeys.Control && key == Key.Tab) { e.Handled = true; CyclePage(1); return; }
+        if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.Tab) { e.Handled = true; CyclePage(-1); return; }
+        if (mods == ModifierKeys.Control && NumberShortcuts.TryGetValue(key, out var page)) { e.Handled = true; Navigate(page); return; }
+        if (mods == ModifierKeys.Alt && key == Key.Left) { e.Handled = true; CyclePage(-1); return; }
+        if (mods == ModifierKeys.Alt && key == Key.Right) { e.Handled = true; CyclePage(1); }
+    }
+
+    private void CyclePage(int delta)
+    {
+        int index = Array.IndexOf(NavOrder, _currentPage);
+        if (index < 0) index = 0;
+        int next = ((index + delta) % NavOrder.Length + NavOrder.Length) % NavOrder.Length;
+        Navigate(NavOrder[next]);
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)

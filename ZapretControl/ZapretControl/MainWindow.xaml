@@ -24,7 +24,7 @@
                     </Border>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ZAPRET" FontFamily="{StaticResource Font.Display}" FontSize="19" FontWeight="Bold" Foreground="{StaticResource Brush.Text}" LineHeight="22"/>
-                        <TextBlock Text="CONTROL" FontFamily="{StaticResource Font.Display}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" Margin="1,1,0,0"/>
+                    <TextBlock Text="CONTROL PANEL" FontFamily="{StaticResource Font.Display}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" Margin="1,1,0,0"/>
                     </StackPanel>
                 </Grid>
 
@@ -129,7 +129,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <TextBlock Grid.Row="3" Text="Zapret Control Panel 3.19.0" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                <TextBlock Grid.Row="3" Text="Zapret Control Panel 3.22.0" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </Grid>
         </Border>
 
@@ -139,7 +139,7 @@
             <!-- Caption / toolbar -->
             <Grid Grid.Row="0" Margin="28,0,12,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="ZAPRET CONTROL" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Dim}" VerticalAlignment="Center"/>
+                    <TextBlock Text="ZAPRET CONTROL PANEL" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Dim}" VerticalAlignment="Center"/>
                     <Path Width="11" Height="11" Stretch="Uniform" Data="{StaticResource Icon.ChevronRight}" Stroke="{StaticResource Brush.Dim}" StrokeThickness="1.8" Margin="7,0,7,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TopPageName" Text="ОБЗОР" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Muted}" VerticalAlignment="Center"/>
                 </StackPanel>

@@ -496,7 +496,7 @@ Conflict detection checks for running processes of known DPI crawlers (GoodbyeDP
 - The application does not collect telemetry. Only requests for accessibility diagnostics, auto-selection checks, and a request for the latest release on GitHub using a button are sent to the network.
 
 ## Version
-**Zapret Control Panel 3.19.0** installed. Help is built into the application and works without the Internet.
+**Zapret Control Panel 3.22.0** installed. Help is built into the application and works without the Internet.
 
 © 2026 Taeno · Zapret Control Panel. DeepSeek is listed separately as an AI development assistant and is not the copyright holder.
 """
@@ -580,6 +580,28 @@ Select the strategy of the desired kernel and click “Import”. The format, sc
 The application does not launch `cmd.exe` and does not copy the sent batch file: a clean launcher is created with a verified kernel command. Import does not overwrite existing policies, change personal lists, or automatically activate a profile. Inappropriate kernel generation and suspicious commands are rejected.
 
 ! SHA-256 verifies the integrity of the file, but not the identity of the author. Only import profiles from a source you trust and review the arguments before confirming.
+"""
+        },
+        new()
+        {
+            Title = "Keyboard and accessibility",
+            Body = """
+The main areas of Zapret Control Panel can be used without a mouse. Shortcuts work while the main window is active and do nothing in the hidden background update/pause mode.
+
+## Keyboard shortcuts
+- **F1** opens this offline help. Escape or the close button closes it.
+- **Ctrl+Tab** goes to the next area and **Ctrl+Shift+Tab** to the previous one. **Alt+Left / Alt+Right** do the same.
+- **Ctrl+1** Overview, **Ctrl+2** Strategies, **Ctrl+3** Site lists, **Ctrl+4** Autotune, **Ctrl+5** Telegram proxy.
+- **Ctrl+6** Network profiles, **Ctrl+7** Connection history, **Ctrl+8** DNS & network, **Ctrl+9** Diagnostics, **Ctrl+0** Settings. NumPad digits work too.
+- Log, Updates and About are reachable with Ctrl+Tab / Alt+arrows or the mouse.
+
+## Focus and screen readers
+- **Tab / Shift+Tab** move focus across buttons, toggles, fields and lists; **Space** or **Enter** activate the focused control. Normal editing shortcuts remain available in text fields.
+- The top bypass status, sidebar status, quick-mode feedback and DNS diagnostic summary are marked as polite live regions, so a screen reader can announce updates without moving focus.
+- The app declares Per-Monitor V2 DPI awareness: Windows scales the window independently on each display. Scaling at125–200% and Windows high-contrast themes have not been certified as a separate mode; please report unreadable screens.
+
+## Scope
+Navigation shortcuts belong to the main window. When the separate Wiki window has focus, use its normal Tab/arrows/Escape keys. This is an accessibility improvement, not full WCAG or NVDA certification.
 """
         },
     };

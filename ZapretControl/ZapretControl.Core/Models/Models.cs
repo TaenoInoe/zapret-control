@@ -47,6 +47,8 @@ public sealed class AppSettings
     /// <summary>Public GitHub repository for signed app updates, format owner/repo. Read anonymously unless the user supplies a token.</summary>
     public const string DefaultUpdateRepo = "TaenoInoe/zapret-control-panel";
     public const string LegacyPrivateUpdateRepo = "TaenoInoe/zapret-control-updates";
+    /// <summary>Former public slug before the 3.19 brand rename. GitHub redirects it; settings migrate to the canonical name.</summary>
+    public const string FormerPublicUpdateRepo = "TaenoInoe/zapret-control";
     public string UpdateRepo { get; set; } = DefaultUpdateRepo;
     public bool CheckAppUpdates { get; set; } = true;
     public bool IncludePrereleaseUpdates { get; set; } = false;

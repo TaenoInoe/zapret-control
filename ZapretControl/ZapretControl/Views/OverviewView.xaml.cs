@@ -30,6 +30,7 @@ public partial class OverviewView : UserControl
     {
         InitializeComponent();
         _host = host;
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(ModeFeedback, System.Windows.Automation.AutomationLiveSetting.Polite);
         DiagItems.ItemsSource = _diagRows;
         AccentTheme.Changed += () => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(() => ApplyStatus(_host.Bypass.GetStatus()))); };
     }

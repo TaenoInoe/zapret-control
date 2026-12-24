@@ -11,8 +11,8 @@
     <RootNamespace>ZapretControl</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.19.0</Version>
-    <FileVersion>3.19.0.0</FileVersion>
+    <Version>3.22.0</Version>
+    <FileVersion>3.22.0.0</FileVersion>
     <Product>Zapret Control Panel</Product>
     <AssemblyTitle>Zapret Control Panel</AssemblyTitle>
     <Company>Taeno</Company>

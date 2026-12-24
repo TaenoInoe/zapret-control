@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -18,12 +20,14 @@ public sealed class DnsDiagnosticRow
     public string Status { get; set; } = "";
     public string Detail { get; set; } = "";
     public bool IsDoh { get; set; }
+    public bool IsDot { get; set; }
 }
 
 public sealed class DnsDiagnosticReport
 {
     public List<DnsDiagnosticRow> Rows { get; set; } = new();
     public string Summary { get; set; } = "";
+    public string SummaryEn { get; set; } = "";
     public string Advice { get; set; } = "";
     public DateTime CheckedAtLocal { get; set; } = DateTime.Now;
     public bool AnyDohOk => Rows.Any(r => r.IsDoh && r.Ok);
@@ -72,12 +76,15 @@ public sealed class DnsDiagnosticsService
 {
     private readonly HttpClient _http;
     private readonly Func<string, string, CancellationToken, Task<DnsDiagnosticRow>> _udpProbe;
+    private readonly Func<string, string, string, CancellationToken, Task<DnsDiagnosticRow>> _dotProbe;
 
-    public DnsDiagnosticsService(HttpMessageHandler? handler = null, Func<string, string, CancellationToken, Task<DnsDiagnosticRow>>? udpProbe = null)
+    public DnsDiagnosticsService(HttpMessageHandler? handler = null, Func<string, string, CancellationToken, Task<DnsDiagnosticRow>>? udpProbe = null,
+        Func<string, string, string, CancellationToken, Task<DnsDiagnosticRow>>? dotProbe = null)
     {
         handler ??= new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5), AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
         _http = new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(6) };
         _udpProbe = udpProbe ?? ((title, server, token) => ProbeUdpAsync(title, server, token));
+        _dotProbe = dotProbe ?? ((title, server, host, token) => ProbeDotAsync(title, server, host, token));
     }
 
     public static bool IsValidDohAnswer(string json)
@@ -109,16 +116,18 @@ public sealed class DnsDiagnosticsService
             ("Cloudflare DNS · DoH", "cloudflare-dns.com", true, c => ProbeDohAsync("Cloudflare DNS", "cloudflare-dns.com", "https://cloudflare-dns.com/dns-query?name=example.com&type=A", c)),
             ("Google DNS · UDP 53", "8.8.8.8", false, c => _udpProbe("Google DNS", "8.8.8.8", c)),
             ("Cloudflare DNS · UDP 53", "1.1.1.1", false, c => _udpProbe("Cloudflare DNS", "1.1.1.1", c)),
+            ("Google DNS · DoT 853", "8.8.8.8", false, c => _dotProbe("Google DNS", "8.8.8.8", "dns.google", c)),
+            ("Cloudflare DNS · DoT 853", "1.1.1.1", false, c => _dotProbe("Cloudflare DNS", "1.1.1.1", "cloudflare-dns.com", c)),
         };
         var tasks = probes.Select(async p =>
         {
             try { return await p.Run(ct).ConfigureAwait(false); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { return new DnsDiagnosticRow { Title = p.Title, Endpoint = p.Endpoint, IsDoh = p.IsDoh, Ok = false, Status = "ошибка", Detail = ex.Message }; }
+            catch (Exception ex) { return new DnsDiagnosticRow { Title = p.Title, Endpoint = p.Endpoint, IsDoh = p.IsDoh, IsDot = p.Title.Contains("DoT", StringComparison.Ordinal), Ok = false, Status = "ошибка", Detail = ex.Message }; }
         });
         report.Rows = (await Task.WhenAll(tasks).ConfigureAwait(false)).ToList();
 
-        int dohOk = report.Rows.Count(r => r.IsDoh && r.Ok), udpOk = report.Rows.Count(r => !r.IsDoh && r.Ok);
+        int dohOk = report.Rows.Count(r => r.IsDoh && r.Ok), udpOk = report.Rows.Count(r => !r.IsDoh && !r.IsDot && r.Ok), dotOk = report.Rows.Count(r => r.IsDot && r.Ok);
         report.Summary = dohOk switch
         {
             2 => "Оба DoH-сервера отвечают: Google и Cloudflare доступны.",
@@ -126,6 +135,25 @@ public sealed class DnsDiagnosticsService
             _ => "Ни один контрольный DoH-сервер не ответил. Возможно, HTTPS-запросы к DNS блокируются или нет сети."
         };
         if (dohOk == 2 && udpOk == 0) report.Summary += " Обычный UDP/53 не отвечает — это нормально, если провайдер или сеть ограничивает незашифрованный DNS.";
+        report.Summary += dotOk switch
+        {
+            2 => " DNS-over-TLS (порт 853): оба сервера отвечают.",
+            1 => " DNS-over-TLS (порт 853): отвечает только один сервер.",
+            _ => " DNS-over-TLS (порт 853) не отвечает ни у одного сервера — сеть может блокировать этот порт."
+        };
+        report.SummaryEn = dohOk switch
+        {
+            2 => "Both DoH servers respond: Google and Cloudflare are reachable.",
+            1 => "Only one DoH server responds. The other profile is unavailable from this network.",
+            _ => "Neither control DoH server responded. HTTPS DNS requests may be blocked or there is no network."
+        };
+        if (dohOk == 2 && udpOk == 0) report.SummaryEn += " Plain UDP/53 does not respond — this is normal when the provider or network restricts unencrypted DNS.";
+        report.SummaryEn += dotOk switch
+        {
+            2 => " DNS-over-TLS (port 853): both servers respond.",
+            1 => " DNS-over-TLS (port 853): only one server responds.",
+            _ => " DNS-over-TLS (port 853): neither server responds — the network may block this port."
+        };
 
         bool hasAdapter = status.Adapters.Count > 0;
         if (!hasAdapter) report.Advice = "Активный сетевой адаптер не найден. Подключитесь к сети и повторите проверку.";
@@ -187,5 +215,52 @@ public sealed class DnsDiagnosticsService
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { row.Status = "таймаут"; row.Detail = "UDP/53 не ответил за 3 секунды. Возможно, порт ограничен сетью."; }
         catch (SocketException ex) { row.Status = "нет соединения"; row.Detail = ex.Message; }
         return row;
+    }
+
+    /// <summary>Performs a real DNS-over-TLS A query (RFC 7858): system certificate validation, SNI, 2-byte length framing.
+    /// A successful probe requires a cryptographically valid TLS connection and a matching NOERROR DNS response.</summary>
+    public static async Task<DnsDiagnosticRow> ProbeDotAsync(string title, string server, string tlsHost, CancellationToken ct)
+    {
+        var row = new DnsDiagnosticRow { Title = title + " · DoT", Endpoint = server + " · DoT/853 (" + tlsHost + ")", IsDot = true };
+        ushort id = (ushort)RandomNumberGenerator.GetInt32(1, 65536);
+        byte[] query = DnsWireFormat.BuildQuery("example.com", id);
+        var frame = new byte[query.Length + 2]; frame[0] = (byte)(query.Length >> 8); frame[1] = (byte)query.Length; query.CopyTo(frame, 2);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            using var tcp = new TcpClient(AddressFamily.InterNetwork);
+            await tcp.ConnectAsync(IPAddress.Parse(server), 853, timeout.Token).ConfigureAwait(false);
+            using var tls = new SslStream(tcp.GetStream(), leaveInnerStreamOpen: false);
+            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = tlsHost, EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13, CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck }, timeout.Token).ConfigureAwait(false);
+            await tls.WriteAsync(frame, timeout.Token).ConfigureAwait(false);
+            byte[] lengthBytes = new byte[2];
+            await ReadExactAsync(tls, lengthBytes, timeout.Token).ConfigureAwait(false);
+            int length = (lengthBytes[0] << 8) | lengthBytes[1];
+            if (length < 12 || length > 4096) { row.Status = "некорректный ответ"; row.Detail = "DoT-сервер вернул недопустимую длину DNS-сообщения."; return row; }
+            byte[] answer = new byte[length];
+            await ReadExactAsync(tls, answer, timeout.Token).ConfigureAwait(false);
+            sw.Stop(); row.LatencyMs = (int)Math.Min(int.MaxValue, sw.ElapsedMilliseconds);
+            int rcode = DnsWireFormat.ResponseCode(answer, id);
+            row.Ok = rcode == 0; row.Status = rcode switch { 0 => "отвечает", 2 => "SERVFAIL", 3 => "NXDOMAIN", 5 => "REFUSED", -1 => "посторонний пакет", _ => $"RCODE {rcode}" };
+            row.Detail = rcode == 0 ? "Защищённый TLS-канал и A-ответ example.com получены." : "TLS-соединение установлено, но DNS-ответ не подтверждает работу резолвера.";
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { row.Status = "таймаут"; row.Detail = "TLS/DNS-обмен по порту 853 не завершился за 5 секунд. Возможно, порт ограничен сетью."; }
+        catch (AuthenticationException ex) { row.Status = "TLS не проверен"; row.Detail = ex.Message; }
+        catch (SocketException ex) { row.Status = "нет соединения"; row.Detail = ex.Message; }
+        catch (IOException ex) { row.Status = "обрыв соединения"; row.Detail = ex.Message; }
+        return row;
+    }
+
+    private static async Task ReadExactAsync(Stream stream, byte[] buffer, CancellationToken ct)
+    {
+        int read = 0;
+        while (read < buffer.Length)
+        {
+            int n = await stream.ReadAsync(buffer.AsMemory(read, buffer.Length - read), ct).ConfigureAwait(false);
+            if (n == 0) throw new IOException("Соединение закрыто до получения полного DNS-ответа.");
+            read += n;
+        }
     }
 }

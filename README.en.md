@@ -1,7 +1,7 @@
 # Zapret Control Panel
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control Panel 3.19.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control Panel 3.22.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control-panel/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,21 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.19.0
+### Name and compatibility
+
+Before version **3.19.0** this project was called **Zapret Control**. It was renamed to **Zapret Control Panel** to avoid confusion with another independent project, `Capybarey/zapret-control`. Historical releases and their notes keep the old name; the former GitHub repository URL redirects to `TaenoInoe/zapret-control-panel`.
+
+The new name is used by the window, logo, tray menu, installer, shortcuts and documentation. Some **technical names intentionally remain unchanged** so an in-place update from 3.18.0 or earlier keeps working and preserves data:
+
+- executables `ZapretControl.exe` and `ZapretControl.Cli.exe`, and installer `ZapretControl_Setup_<version>.exe`;
+- the `Program Files\ZapretControl` directory and Inno Setup application ID;
+- `%APPDATA%\Zapret\control` and `%APPDATA%\Zapret\engines` — settings, history, personal strategies and lists;
+- Windows service `zapret`, pause/autostart scheduled tasks and the Telegram proxy firewall rule;
+- the community strategy format `zapret-control-strategy`.
+
+These are compatibility identifiers, not an alternative public brand. The rename does not modify personal lists or engine files.
+
+## Features in 3.22.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -114,6 +128,10 @@ DPI-bypass engine**.
   with one click through the normal Windows service; clear removes the shortcut.
   Slots start unassigned and never auto-select a strategy. They change only the
   strategy/service state — never DNS, Telegram, filters or network profiles.
+- **Keyboard access.** F1 opens offline Wiki; Ctrl+Tab / Ctrl+Shift+Tab or Alt+arrows
+  move through areas; Ctrl+1…9 and Ctrl+0 jump to the main pages. Status, quick-mode
+  feedback and DNS summary are polite live regions for screen readers. Per-Monitor V2
+  DPI awareness is retained; high-contrast/NVDA certification is not claimed.
 
 ## Install
 

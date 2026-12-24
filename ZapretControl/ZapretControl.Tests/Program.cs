@@ -493,6 +493,8 @@ switch (mode)
             Check(defaults.UpdateRepo == "TaenoInoe/zapret-control-panel" && defaults.WatchdogEnabled == false, "public update channel is default and watchdog is opt-in");
             var legacyChannel = new AppSettings { UpdateRepo = "TaenoInoe/zapret-control-updates" }; SettingsStore.Normalize(legacyChannel);
             Check(legacyChannel.UpdateRepo == "TaenoInoe/zapret-control-panel", "settings from the former private channel migrate to the public repository");
+            var renamedChannel = new AppSettings { UpdateRepo = "TaenoInoe/zapret-control" }; SettingsStore.Normalize(renamedChannel);
+            Check(renamedChannel.UpdateRepo == "TaenoInoe/zapret-control-panel", "settings from the former public slug migrate to the renamed repository");
 
             // 4. Backup/restore user data, secret exclusion, symmetric tamper rejection.
             var store2 = new SettingsStore(paths2, log2);
@@ -565,13 +567,15 @@ switch (mode)
             wireAnswer[0] = 0x12; wireAnswer[3] = 0x82; Check(DnsWireFormat.ResponseCode(wireAnswer, 0x1234) == 2, "DNS SERVFAIL response code is reported");
             Check(DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":0,\"Answer\":[{\"name\":\"example.com.\",\"type\":1,\"TTL\":60,\"data\":\"93.184.216.34\"}]}"), "DoH JSON with an IPv4 A answer is accepted");
             Check(!DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":2,\"Answer\":[]}") && !DnsDiagnosticsService.IsValidDohAnswer("not json") && !DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":0,\"Answer\":[{\"type\":1,\"data\":\"not-an-ip\"}]}"), "failed or malformed DoH answers are rejected");
-            var diagSvc = new DnsDiagnosticsService(new FakeDohHandler(), (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title + " · UDP 53", Endpoint = server + " · UDP/53", Ok = title == "Google DNS", LatencyMs = title == "Google DNS" ? 21 : 0, Status = title == "Google DNS" ? "отвечает" : "таймаут" }));
+            var diagSvc = new DnsDiagnosticsService(new FakeDohHandler(), (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title + " · UDP 53", Endpoint = server + " · UDP/53", Ok = title == "Google DNS", LatencyMs = title == "Google DNS" ? 21 : 0, Status = title == "Google DNS" ? "отвечает" : "таймаут" }),
+                (title, server, host, token) => Task.FromResult(new DnsDiagnosticRow { Title = title + " · DoT", Endpoint = server + " · DoT/853", IsDot = true, Ok = title == "Google DNS", LatencyMs = title == "Google DNS" ? 38 : 0, Status = title == "Google DNS" ? "отвечает" : "таймаут" }));
             var diagReport = await diagSvc.RunAsync(new DnsStatus());
-            Check(diagReport.Rows.Count == 4 && diagReport.Rows.Count(r => r.IsDoh && r.Ok) == 1 && diagReport.Rows.Count(r => !r.IsDoh && r.Ok) == 1 && diagReport.AnyDohOk, "DNS diagnostics combines two DoH probes and two UDP probes");
+            Check(diagReport.Rows.Count == 6 && diagReport.Rows.Count(r => r.IsDoh && r.Ok) == 1 && diagReport.Rows.Count(r => !r.IsDoh && !r.IsDot && r.Ok) == 1 && diagReport.Rows.Count(r => r.IsDot && r.Ok) == 1 && diagReport.AnyDohOk, "DNS diagnostics combines two DoH, two UDP and two DNS-over-TLS probes without mixing their counters");
             Check(diagReport.Summary.Contains("только один") && diagReport.Advice.Contains("Активный сетевой адаптер не найден"), "DNS diagnostics explains partial DoH availability and missing adapter");
-            var diagFull = new DnsDiagnosticsService(new FakeDohHandler { CloudflareOk = true }, (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title, Ok = true, LatencyMs = 15, Status = "отвечает" }));
+            var diagFull = new DnsDiagnosticsService(new FakeDohHandler { CloudflareOk = true }, (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title, Ok = true, LatencyMs = 15, Status = "отвечает" }),
+                (title, server, host, token) => Task.FromResult(new DnsDiagnosticRow { Title = title + " · DoT", IsDot = true, Ok = true, LatencyMs = 32, Status = "отвечает" }));
             var diagReportFull = await diagFull.RunAsync(new DnsStatus());
-            Check(diagReportFull.Summary.StartsWith("Оба DoH-сервера отвечают"), "DNS diagnostics reports both DoH providers healthy");
+            Check(diagReportFull.Summary.StartsWith("Оба DoH-сервера отвечают") && diagReportFull.Summary.Contains("DNS-over-TLS") && diagReportFull.Summary.Contains("оба сервера отвечают") && diagReportFull.SummaryEn.Contains("both servers respond") && diagReport.Rows.Count(r => r.IsDot && !r.Ok) == 1, "DNS diagnostics reports both DoH providers healthy and separates full/partial DoT availability in Russian and English");
 
             // 6b. Persistent pause policy: timed deadlines, stable boot identifier and reboot expiry.
             var pauseNow = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
