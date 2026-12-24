@@ -31,14 +31,14 @@ public sealed class BypassController
     public AppSettings Settings { get; }
     public event Action? StateChanged;
 
-    public BypassController(AppPaths paths, LogService log, SettingsStore store, EngineProvisioner provisioner, EngineCatalog catalog)
+    public BypassController(AppPaths paths, LogService log, SettingsStore store, EngineProvisioner provisioner, EngineCatalog catalog, string? pauseSchedulerExePath = null)
     {
         _paths = paths;
         _log = log;
         _store = store;
         _provisioner = provisioner;
         _catalog = catalog;
-        _pauseScheduler = new PauseResumeScheduler(paths, log);
+        _pauseScheduler = new PauseResumeScheduler(paths, log, pauseSchedulerExePath);
         Settings = store.Load();
     }
 

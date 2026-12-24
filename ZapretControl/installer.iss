@@ -1,7 +1,7 @@
-; Zapret Control 3.14.0 — Inno Setup 6
+; Zapret Control 3.15.0 — Inno Setup 6
 #define MyAppName "Zapret Control"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.14.0"
+  #define MyAppVersion "3.15.0"
 #endif
 #define MyAppPublisher "Taeno"
 #define MyAppExeName "ZapretControl.exe"
@@ -12,7 +12,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=3.14.0.0
+VersionInfoVersion=3.15.0.0
 VersionInfoCompany=Taeno
 VersionInfoCopyright=© 2026 Taeno
 VersionInfoProductName={#MyAppName}
@@ -47,6 +47,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\dist\publish-win-x64\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\publish-cli-win-x64\ZapretControl.Cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion

@@ -1,7 +1,7 @@
 # Zapret Control
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.14.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.15.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,7 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.14.0
+## Features in 3.15.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -70,6 +70,13 @@ DPI-bypass engine**.
   listed alongside. Sampling is local JSONL under `%APPDATA%\Zapret\control\history`,
   enabled by default, configurable from 1 to 60 minutes and capped at 90 days /
   5000 samples. Nothing is uploaded. Clearing history is explicit and irreversible.
+- **Command-line companion.** The installer now includes `ZapretControl.Cli.exe`
+  (`status`, `start`, `stop`, `pause [minutes|until-reboot]`, `resume`, `probe`,
+  `history [days]`, `--help`). It reads the same local settings and history and
+  controls the same Windows service; no second configuration or GUI is required.
+  Start/stop/pause/resume need an elevated terminal. Status/probe/history work
+  without elevation (an unelevated process may only see Telegram proxy as an
+  external instance because its executable path is not readable).
 - **Optional availability watchdog.** Off by default. While the GUI is running it
   checks enabled targets periodically and, after repeated degradation, can return to a
   previously confirmed healthy strategy. Notifications are delivered through the tray.

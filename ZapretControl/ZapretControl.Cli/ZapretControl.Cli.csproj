@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ZapretControl.Cli</AssemblyName>
+    <RootNamespace>ZapretControl.Cli</RootNamespace>
+    <Version>3.15.0</Version>
+    <FileVersion>3.15.0.0</FileVersion>
+    <Company>Taeno</Company>
+    <Product>Zapret Control CLI</Product>
+    <Copyright>Copyright © 2026 Taeno</Copyright>
+    <Description>Command-line companion for Zapret Control. Uses the same local settings and Windows service.</Description>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\ZapretControl.Core\ZapretControl.Core.csproj" /></ItemGroup>
+</Project>

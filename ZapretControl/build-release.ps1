@@ -13,11 +13,13 @@ $ErrorActionPreference = "Stop"
 $projectDir = $PSScriptRoot
 $root = Split-Path $projectDir -Parent
 $appProj = Join-Path $projectDir "ZapretControl\ZapretControl.csproj"
+$cliProj = Join-Path $projectDir "ZapretControl.Cli\ZapretControl.Cli.csproj"
+$publishCliDir = Join-Path $root "dist\publish-cli-win-x64"
 $testsProj = Join-Path $projectDir "ZapretControl.Tests\ZapretControl.Tests.csproj"
 $publishDir = Join-Path $root "dist\publish-win-x64"
 $distDir = Join-Path $root "dist"
 $installerDir = Join-Path $root "installer_output"
-$version = "3.14.0"
+$version = "3.15.0"
 
 function Step([string]$text) { Write-Host "`n=== $text ===" -ForegroundColor Cyan }
 
@@ -55,6 +57,20 @@ try {
     $size = [math]::Round((Get-Item -LiteralPath $builtExe).Length / 1MB, 1)
     Write-Host "OK: $builtExe ($size МБ)" -ForegroundColor Green
     Write-Host "SHA256: $hash"
+
+    Write-Host "Публикация ZapretControl.Cli.exe (self-contained single-file win-x64)…"
+    if (Test-Path -LiteralPath $publishCliDir) { Remove-Item -LiteralPath $publishCliDir -Recurse -Force }
+    & dotnet publish $cliProj -c $Configuration -r win-x64 --self-contained true `
+        -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:EnableCompressionInSingleFile=true -p:DebugType=None -o $publishCliDir --nologo -v minimal
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish CLI завершился с ошибкой." }
+    $builtCli = Join-Path $publishCliDir "ZapretControl.Cli.exe"
+    if (-not (Test-Path -LiteralPath $builtCli)) { throw "Не найден опубликованный ZapretControl.Cli.exe." }
+    Copy-Item -LiteralPath $builtCli -Destination (Join-Path $distDir "ZapretControl.Cli.exe") -Force
+    $cliHash = (Get-FileHash -LiteralPath (Join-Path $distDir "ZapretControl.Cli.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -LiteralPath (Join-Path $distDir "ZapretControl.Cli.exe.sha256") -Value "$cliHash  ZapretControl.Cli.exe" -Encoding ascii
+    Write-Host "CLI: $(Join-Path $distDir 'ZapretControl.Cli.exe')" -ForegroundColor Green
+    Write-Host "SHA256: $cliHash"
 
     Step "4/5 Поиск Inno Setup 6"
     $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

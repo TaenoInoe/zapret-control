@@ -11,8 +11,9 @@ public sealed class PauseResumeScheduler
     public const string TaskName = "Zapret Control - Resume Pause";
     private readonly AppPaths _paths;
     private readonly LogService _log;
+    private readonly string? _exeOverride;
 
-    public PauseResumeScheduler(AppPaths paths, LogService log) { _paths = paths; _log = log; }
+    public PauseResumeScheduler(AppPaths paths, LogService log, string? exeOverride = null) { _paths = paths; _log = log; _exeOverride = exeOverride; }
 
     public static string BuildArgument(long deadlineUtcTicks) => "--resume-pause " + deadlineUtcTicks.ToString(CultureInfo.InvariantCulture);
 
@@ -28,7 +29,7 @@ public sealed class PauseResumeScheduler
     {
         try
         {
-            string exe = _paths.ExePath;
+            string exe = string.IsNullOrWhiteSpace(_exeOverride) ? _paths.ExePath : _exeOverride!;
             if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe)) return OperationResult.Fail("Не найден исполняемый файл Zapret Control для планировщика.");
             var r = ProcessRunner.RunPowerShellJsonAsync(BuildRegisterScript(exe, deadlineUtc.ToUniversalTime()), 30000).GetAwaiter().GetResult();
             if (!r.Ok || !r.Stdout.Contains("ZC_RESUME_TASK_OK", StringComparison.Ordinal))
