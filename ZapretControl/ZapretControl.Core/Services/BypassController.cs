@@ -13,6 +13,7 @@ public sealed class BypassStatus
     public string StrategyTag { get; set; } = "";
     public List<string> EngineProcesses { get; set; } = new();
     public bool IsManagedByUs { get; set; }
+    public BypassPauseInfo Pause { get; set; } = new();
     public string ModeLabel => Running ? (ServiceRunning ? "Служба Windows" : "Автономный процесс") : "Остановлен";
 }
 
@@ -61,9 +62,11 @@ public sealed class BypassController
         var st = Service.GetStatus();
         var procs = ServiceManager.RunningEngineNames();
         bool managed = st.Installed && IsOurImage(st.ImagePath);
+        bool running = st.IsRunning || procs.Count > 0;
+        var pause = GetPauseInfo();
         return new BypassStatus
         {
-            Running = st.IsRunning || procs.Count > 0,
+            Running = running,
             ServiceRunning = st.IsRunning,
             ServiceInstalled = st.Installed,
             ServiceAuto = st.IsAuto,
@@ -72,7 +75,72 @@ public sealed class BypassController
             StrategyTag = st.StrategyTag,
             EngineProcesses = procs,
             IsManagedByUs = managed,
+            // A running bypass always wins over stale pause flags (for example a service started by Windows or by the user).
+            Pause = running ? new BypassPauseInfo() : pause,
         };
+    }
+
+    public BypassPauseInfo GetPauseInfo() => BypassPausePolicy.Evaluate(Settings, DateTime.UtcNow, BypassPausePolicy.CurrentBootId());
+
+    /// <summary>Stops the bypass and persists a timed or reboot-bound automatic resume.</summary>
+    public async Task<OperationResult> PauseAsync(TimeSpan duration, CancellationToken ct = default)
+    {
+        if (duration < TimeSpan.FromMinutes(1) || duration > TimeSpan.FromDays(7)) return OperationResult.Fail("Длительность паузы должна быть от 1 минуты до 7 суток.");
+        await Gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var stop = await StopCoreAsync(ct).ConfigureAwait(false);
+            if (!stop.Ok) return OperationResult.Fail("Не удалось поставить обход на паузу: " + stop.Message);
+            var until = DateTime.UtcNow.Add(duration);
+            BypassPausePolicy.Clear(Settings);
+            Settings.BypassPauseUntilUtc = until;
+            _store.Save(Settings);
+            _log.Info("ПАУЗА", $"Обход приостановлен до {until.ToLocalTime():dd.MM.yyyy HH:mm:ss}. После таймера приложение автоматически попробует возобновить его.");
+            StateChanged?.Invoke();
+            return OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}.");
+        }
+        finally { Gate.Release(); }
+    }
+
+    /// <summary>Stops the bypass for the current Windows boot. Autostart of the service is intentionally kept.</summary>
+    public async Task<OperationResult> PauseUntilRebootAsync(CancellationToken ct = default)
+    {
+        await Gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var stop = await StopCoreAsync(ct).ConfigureAwait(false);
+            if (!stop.Ok) return OperationResult.Fail("Не удалось поставить обход на паузу: " + stop.Message);
+            BypassPausePolicy.Clear(Settings);
+            Settings.BypassPausedUntilReboot = true;
+            Settings.BypassPauseBootId = BypassPausePolicy.CurrentBootId();
+            _store.Save(Settings);
+            _log.Info("ПАУЗА", "Обход приостановлен до перезагрузки Windows. Автозапуск службы сохранён.");
+            StateChanged?.Invoke();
+            return OperationResult.Good("Пауза до перезагрузки Windows.");
+        }
+        finally { Gate.Release(); }
+    }
+
+    /// <summary>Called by the UI heartbeat after a pause expired. Clears the persisted pause and starts the active strategy once.</summary>
+    public async Task<OperationResult> ResumeExpiredPauseAsync(CancellationToken ct = default)
+    {
+        await Gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var pause = GetPauseInfo();
+            if (!pause.IsExpired) return OperationResult.Fail("Пауза ещё не завершена.");
+            BypassPausePolicy.Clear(Settings);
+            _store.Save(Settings);
+            string reason = pause.Mode == BypassPauseMode.UntilReboot ? "Windows перезагружена" : "таймер паузы истёк";
+            _log.Info("ПАУЗА", $"{reason} — возобновляю обход автоматически.");
+            var (strategy, _) = ResolveActive();
+            if (strategy is null) { _log.Warn("ПАУЗА", "Автовозобновление невозможно: активная стратегия не найдена."); return OperationResult.Fail("Активная стратегия не найдена."); }
+            var res = await InstallCoreAsync(strategy, persist: true, autoStart: Settings.ServiceAutoStart, ct).ConfigureAwait(false);
+            if (res.Ok) _log.Success("ПАУЗА", $"Обход автоматически возобновлён после паузы · {strategy.FileName}.");
+            else _log.Warn("ПАУЗА", "Не удалось автоматически возобновить обход: " + res.Message);
+            return res;
+        }
+        finally { Gate.Release(); }
     }
 
     private bool IsOurImage(string imagePath)
@@ -122,8 +190,10 @@ public sealed class BypassController
                 Settings.ActiveEngineId = engine.Id;
                 Settings.ActiveStrategy = strategy.FileName;
                 Settings.ServiceAutoStart = auto;
-                _store.Save(Settings);
             }
+            bool pauseCleared = Settings.BypassPauseUntilUtc.HasValue || Settings.BypassPausedUntilReboot || Settings.BypassPauseBootId.Length > 0;
+            BypassPausePolicy.Clear(Settings);
+            if (persist || pauseCleared) _store.Save(Settings);
             _log.Success("ОБХОД", auto ? $"Служба запущена. Автозапуск Windows включён · {strategy.FileName}" : $"Служба запущена вручную · {strategy.FileName}");
             StateChanged?.Invoke();
             return OperationResult.Good("Обход запущен.");
@@ -142,7 +212,13 @@ public sealed class BypassController
         try
         {
             var res = await StopCoreAsync(ct).ConfigureAwait(false);
-            if (res.Ok) _log.Info("ОБХОД", "Обход остановлен вручную.");
+            if (res.Ok)
+            {
+                bool pauseCleared = Settings.BypassPauseUntilUtc.HasValue || Settings.BypassPausedUntilReboot || Settings.BypassPauseBootId.Length > 0;
+                BypassPausePolicy.Clear(Settings);
+                if (pauseCleared) _store.Save(Settings);
+                _log.Info("ОБХОД", "Обход остановлен вручную.");
+            }
             StateChanged?.Invoke();
             return res;
         }
@@ -197,6 +273,27 @@ public sealed class BypassController
         await Gate.WaitAsync().ConfigureAwait(false);
         try
         {
+            var pause = GetPauseInfo();
+            if (pause.IsActive)
+            {
+                bool physicallyRunning = Service.GetStatus().IsRunning || ServiceManager.IsEngineProcessRunning();
+                if (!physicallyRunning)
+                {
+                    string until = pause.Mode == BypassPauseMode.UntilReboot ? "до перезагрузки Windows" : $"до {pause.ResumeAtLocalLabel}";
+                    _log.Info("ПАУЗА", $"Автозапуск пропущен: обход на паузе {until}.");
+                    return;
+                }
+                // Something outside the app already started the engine (manual SCM start, boot override). Running state wins.
+                BypassPausePolicy.Clear(Settings);
+                _store.Save(Settings);
+                _log.Info("ПАУЗА", "Обход уже запущен внешним действием — сохранённая пауза снята.");
+            }
+            else if (pause.IsExpired)
+            {
+                BypassPausePolicy.Clear(Settings);
+                _store.Save(Settings);
+                _log.Info("ПАУЗА", pause.Mode == BypassPauseMode.UntilReboot ? "Windows перезагружена — пауза завершена, проверяю автозапуск." : "Таймер паузы истёк — проверяю автозапуск.");
+            }
             var (strategy, _) = ResolveActive();
             if (strategy is null)
             {
@@ -252,7 +349,7 @@ public sealed class BypassController
             if (st.Installed) Service.SetStartType(enabled);
             _store.Save(Settings);
             _log.Info("СЛУЖБА", enabled ? "Автозапуск службы при загрузке Windows включён." : "Автозапуск службы при загрузке Windows отключён.");
-            if (enabled && (!st.IsRunning || !st.IsAuto || !IsOurImage(st.ImagePath)))
+            if (enabled && !GetPauseInfo().IsActive && (!st.IsRunning || !st.IsAuto || !IsOurImage(st.ImagePath)))
             {
                 var (s, _) = ResolveActive();
                 if (s is not null)

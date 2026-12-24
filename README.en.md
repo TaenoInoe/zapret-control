@@ -1,0 +1,150 @@
+# Zapret Control
+
+<div align="center">
+  <img src="assets/overview.png" alt="Zapret Control 3.11.0 — bypass overview" width="920">
+</div>
+
+[Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+Zapret Control is a **free, open-source Windows desktop GUI** for managing the
+Flowseal `zapret-discord-youtube` distribution and Zapret engines. It turns profiles,
+scripts and command-line options into a service, a tray application, diagnostics and
+signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
+DPI-bypass engine**.
+
+## Features in 3.11.0
+
+- **Service management.** Activates a selected strategy as an auto-starting Windows
+  service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
+  Zapret Classic 1.9.9d.
+- **Strategy library.** Built-in profiles for both engines plus personal `MY-BEST` and
+  `AUTO-BEST` profiles. Switch, restart or stop the service from one place.
+- **Real autotuning.** Tests candidate profiles against real HTTPS targets, compares
+  multiple passes, can generate tuned variants and saves the winner as a personal
+  strategy. Express, Standard and Thorough depths are available.
+- **Site lists.** Add or remove domains, IP addresses and CIDR prefixes without editing
+  text files. URLs and IDN are normalized, duplicates are removed and backups are made
+  before edits. Personal list changes are never embedded in upstream archives.
+- **Bypass pause with automatic resume.** From the tray menu pause for 15 minutes,
+  1 hour or until Windows restarts. Timed deadlines survive an application restart.
+  The overview shows the pause and a Continue button. While paused, autostart does not
+  bring the bypass back up; normal quit/exit still leaves the service and proxy running.
+- **Themed tray icon and quick menu.** The icon is rendered at runtime from the active
+  accent (including custom HEX), in sizes up to 64 px. Right-click opens a WPF quick
+  panel with status, start/stop/continue, pause choices, Autotune, DNS, Telegram proxy,
+  optional availability watchdog, open and exit. Double-click restores the window.
+- **DNS and network.** Google, Cloudflare and combined DNS-over-HTTPS profiles, static
+  DNS on active adapters, restore-to-automatic and a read-only **DNS check**: control
+  DoH queries plus plain UDP/53 latency and a consistency recommendation. The check
+  does not change any DNS settings and cannot see the upstream resolver behind a router.
+- **Telegram proxy.** Bundled unmodified official Flowseal `tg-ws-proxy` 1.12.0:
+  start/stop/restart, port selection, autostart, QR connection and optional Tailscale
+  access from a phone. The official proxy keeps its own tray icon. It is a Telegram
+  MTProto-over-WebSocket proxy, **not a general-purpose HTTP or HTTPS proxy**.
+- **Optional availability watchdog.** Off by default. While the GUI is running it
+  checks enabled targets periodically and, after repeated degradation, can return to a
+  previously confirmed healthy strategy. Notifications are delivered through the tray.
+- **Local logs and support report.** Status changes, switches and errors are recorded
+  locally. A diagnostic ZIP can be exported without tokens, Telegram secret or list contents.
+- **Backup and restore.** Export settings, engine lists, personal strategies and helper
+  flags to one ZIP. Restore validates paths, sizes and hashes and creates a pre-restore
+  snapshot. Tokens, Telegram secret, binaries and logs are excluded.
+- **Settings and appearance.** Seven accents, custom HEX, live recolouring, dark theme,
+  tray quick controls, optional start minimized. Standard confirmation-first Windows
+  service and Telegram proxy workflows remain under your control.
+- **Signed public updates.** Checks public GitHub Releases anonymously. A user-supplied
+  token is optional for private forks or higher API limits, encrypted with Windows
+  DPAPI and never embedded in a release. The RSA-3072 manifest signature and installer
+  SHA-256 are verified before launch. No account, telemetry or analytics are required.
+
+## Install
+
+Requirements: Windows 10 or 11 x64, administrator rights for the service/driver/network
+changes, and internet access for the first start and updates. Windows DNS-over-HTTPS
+is fully available on Windows 11 / Server 2022 and newer; on Windows 10 the addresses
+can still be applied but DoH is not guaranteed.
+
+1. Download `ZapretControl_Setup_<version>.exe` from **[Releases](https://github.com/TaenoInoe/zapret-control/releases)**.
+2. Run the installer and follow the wizard. It installs the application, `LICENSE.txt`,
+   `THIRD_PARTY_NOTICES.md` and the `LICENSES` directory.
+3. On first launch choose a strategy or run Autotune. The application provisions its
+   bundled engines, binds the chosen profile to the Windows service and verifies access.
+4. The window may be closed to the tray. **Exit** from the tray closes only the shell;
+   the bypass service and an already running Telegram proxy remain active.
+
+No separate .NET runtime is needed: the official build is a self-contained single-file
+x64 application. A separate portable EXE is not currently attached to releases.
+
+## How it works
+
+```text
+WPF shell ──settings/lists/commands──► Windows service "zapret"
+                                        └─ winws2.exe (2.0.0) / winws.exe (1.9.9d)
+                                             └─ WinDivert 2.2.2
+
+WPF shell ──start/stop/port──► tg-ws-proxy 1.12.0
+Telegram Desktop ──127.0.0.1:1443──► tg-ws-proxy ──WebSocket──► Telegram
+```
+
+User settings, logs and reports live under `%APPDATA%\Zapret\control`; provisioned
+engines and personal lists under `%APPDATA%\Zapret\engines`; Telegram proxy files under
+`%APPDATA%\Zapret\tgws`. Public builds ship official Flowseal default lists; they do
+not contain the author's personal lists or backups. Existing users keep their own
+`lists` files across engine/app updates.
+
+## Updates, privacy and security
+
+Public releases are read from GitHub without credentials. The signed manifest contains
+the version, installer name, byte size and SHA-256; the updater checks the pinned
+RSA-PSS/SHA-256 signature, asset size and hash. The installer updates program files in
+`Program Files` while preserving `%APPDATA%`. Optional personal GitHub tokens are stored
+only in DPAPI-protected `secrets/github-token.dat`; they are never written to settings,
+logs or support archives. No telemetry is collected. Network connections are only those
+needed for target diagnostics/autotuning, update checks and servers explicitly used by
+Telegram proxy/Tailscale.
+
+The installer is not Authenticode-signed; Windows SmartScreen may show an unknown
+publisher warning. Verify the installer SHA-256 against the signed update manifest or
+the digest shown on GitHub Releases. RSA signing of the update manifest and code signing
+of the EXE are different mechanisms.
+
+## Limitations
+
+- Zapret cannot promise permanent or 100% bypass. Filtering, routes and provider policies
+  change; Autotune simply measures real targets again. No VPN or external proxy is included.
+- Autotune briefly stops the bypass and probes network targets. It may change the active
+  strategy and update `MY-BEST` with the winner.
+- DNS check measures Google/Cloudflare DoH endpoints and plain UDP from this PC. UDP/53
+  may be blocked while DoH works; that is not considered a failure. Automatic/DHCP DNS
+  reveals only the adapter setting, not the router's upstream resolver.
+- A timed pause resumes only while the shell is running (including tray). If it was fully
+  exited, the next launch checks the persisted deadline and resumes when due.
+- Availability watchdog is not a Windows service; it runs only while the shell runs.
+- Antivirus may flag WinDivert. It is the genuine upstream Windows packet-capture driver
+  used by Zapret. The wrapper is independent and not affiliated with Flowseal, bol-van,
+  Telegram, Tailscale or other projects mentioned here.
+
+## License and credits
+
+Original wrapper code, UI, tests and documentation: **MIT, Copyright (c) 2026 Taeno**.
+Third-party engines, Flowseal profiles, WinDivert (LGPLv3 option), Cygwin runtime,
+tg-ws-proxy and QRCoder remain under their own licences and authors. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES](LICENSES/).
+
+Author, maintainer and copyright holder: **Taeno**. Development was assisted
+substantially by **DeepSeek**, an AI coding assistant; it is not a copyright holder,
+maintainer or licensor. See [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
+
+Upstream projects: [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube),
+[bol-van/zapret](https://github.com/bol-van/zapret), [basil00/WinDivert](https://github.com/basil00/WinDivert),
+[Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy), [QRCoder](https://github.com/codebude/QRCoder),
+[Cygwin](https://cygwin.com/).
+
+## Support
+
+Zapret Control is free to use. There are no paid versions or paid features. Voluntary
+donations support development only; they do not purchase the software, a licence, or
+guaranteed support. If you find it useful, you can optionally support the project on
+[Boosty](https://boosty.to/taeno/donate) or
+[DonationAlerts](https://www.donationalerts.com/r/taeno).
+Unavailable donation links do not affect the free use of the application.

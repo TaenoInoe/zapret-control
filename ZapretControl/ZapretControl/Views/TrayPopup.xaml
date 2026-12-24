@@ -37,7 +37,7 @@
                 <Button x:Name="BtnTrayBypassStart" Style="{StaticResource Button.Primary}" Height="42" Click="Bypass_Click" AutomationProperties.Name="Запустить обход из трея">
                     <StackPanel Orientation="Horizontal">
                         <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Play}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
-                        <TextBlock Text="Запустить обход" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        <TextBlock x:Name="TxtTrayBypassStart" Text="Запустить обход" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </StackPanel>
                 </Button>
                 <Button x:Name="BtnTrayBypassStop" Style="{StaticResource Button.DangerOutlined}" Height="42" Click="Bypass_Click" Visibility="Collapsed" AutomationProperties.Name="Остановить обход из трея">
@@ -53,6 +53,22 @@
                     </StackPanel>
                 </Button>
             </Grid>
+
+            <!-- Quick pause choices, shown only while bypass is running -->
+            <StackPanel x:Name="TrayPausePanel" Margin="1,10,1,0">
+                <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Foreground="{StaticResource Brush.Dim}" Text="ПАУЗА ОБХОДА"/>
+                <UniformGrid Columns="3" Margin="-3,6,-3,0">
+                    <Button x:Name="BtnPause15" Style="{StaticResource Button.Ghost}" Height="30" Padding="2,0" Margin="3,0" Click="Pause15_Click" ToolTip="Остановить обход на 15 минут и включить автоматически" AutomationProperties.Name="Пауза обхода 15 минут">
+                        <TextBlock Text="15 минут" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                    <Button x:Name="BtnPause60" Style="{StaticResource Button.Ghost}" Height="30" Padding="2,0" Margin="3,0" Click="Pause60_Click" ToolTip="Остановить обход на 1 час и включить автоматически" AutomationProperties.Name="Пауза обхода 1 час">
+                        <TextBlock Text="1 час" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                    <Button x:Name="BtnPauseReboot" Style="{StaticResource Button.Ghost}" Height="30" Padding="2,0" Margin="3,0" Click="PauseReboot_Click" ToolTip="Не запускать обход до следующей перезагрузки Windows" AutomationProperties.Name="Пауза обхода до перезагрузки Windows">
+                        <TextBlock Text="До перезагрузки" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
 
             <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,14,0,12"/>
             <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="9.2" Foreground="{StaticResource Brush.Dim}" Text="СЕТЬ И СЕРВИСЫ" Margin="2,0,0,2"/>

@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private readonly AvailabilityWatchdogPolicy _watchdogPolicy = new();
     private bool _watchdogBusy;
     private bool _watchdogFirstTick;
+    private bool _pauseResumeBusy;
 
     public MainWindow(AppHost host, string[] args)
     {
@@ -177,12 +178,42 @@ public partial class MainWindow : Window
     private void PollStatus()
     {
         if (_exiting || !_initialized) return;
+        _ = CheckPauseTimerAsync();
         var st = _host.Bypass.GetStatus();
         UpdateShell(st);
         if (_pages[_currentPage] is OverviewView ov) ov.ApplyStatus(st);
         else if (_pages[_currentPage] is SettingsView sv) sv.UpdateLiveStatus();
         else if (_pages[_currentPage] is TelegramProxyView tv) tv.RefreshStatus();
         ConfigureWatchdog();
+    }
+
+    /// <summary>The dispatcher heartbeat notices an expired timed pause and resumes once. A reboot-bound pause expires on the next launch.</summary>
+    private async Task CheckPauseTimerAsync()
+    {
+        if (_pauseResumeBusy || _exiting || _captureMode || !_initialized || _host.Bypass.Gate.CurrentCount == 0) return;
+        var pause = _host.Bypass.GetPauseInfo();
+        if (!pause.IsExpired) return;
+        _pauseResumeBusy = true;
+        try
+        {
+            var result = await _host.Bypass.ResumeExpiredPauseAsync();
+            if (_exiting) return;
+            UpdateShell();
+            if (result.Ok)
+            {
+                BottomMessage.Text = "Пауза завершена · обход снова работает";
+                BottomDot.Fill = Res("Brush.Ok");
+                _ = _overview.RefreshAfterResumeAsync();
+                try { _tray?.ShowBalloonTip(6000, "Пауза обхода завершена", "Таймер истёк — обход снова запущен автоматически.", Forms.ToolTipIcon.Info); } catch { }
+            }
+            else
+            {
+                BottomMessage.Text = "Не удалось возобновить обход после паузы — подробности в журнале";
+                BottomDot.Fill = Res("Brush.Warn");
+                try { _tray?.ShowBalloonTip(7000, "Пауза обхода", "Не удалось автоматически возобновить обход. Откройте приложение и проверьте журнал.", Forms.ToolTipIcon.Warning); } catch { }
+            }
+        }
+        finally { _pauseResumeBusy = false; }
     }
 
     /// <summary>The watchdog is strictly opt-in. It runs only while this desktop process is alive.</summary>
@@ -388,17 +419,21 @@ public partial class MainWindow : Window
         var (strategy, engine) = _host.Bypass.ResolveActive();
         string strat = strategy?.FileName ?? settings.ActiveStrategy;
         bool on = st.Running;
-        TopStatusDot.Fill = Res(on ? "Brush.Accent" : "Brush.Muted");
-        TopStatusText.Text = on ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : "Обход остановлен";
+        bool paused = !on && st.Pause.IsActive;
+        string pausedLabel = st.Pause.Mode == BypassPauseMode.UntilReboot ? "Пауза до перезагрузки Windows" : $"Пауза до {st.Pause.ResumeAtLocalLabel}";
+        string shellStatus = on ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : paused ? pausedLabel : "Обход остановлен";
+        string shellBrush = on ? "Brush.Accent" : paused ? "Brush.Warn" : "Brush.Muted";
+        TopStatusDot.Fill = Res(shellBrush);
+        TopStatusText.Text = shellStatus;
         TopStatusPill.Background = Res(on ? "Brush.AccentSoft" : "Brush.Surface");
-        TopStatusPill.BorderBrush = Res(on ? "Brush.AccentBorder" : "Brush.Border");
-        TopStatusText.Foreground = Res(on ? "Brush.Accent" : "Brush.Muted");
-        SideStatusDot.Fill = Res(on ? "Brush.Accent" : "Brush.Muted");
-        SideStatusTitle.Text = on ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : "Обход остановлен";
+        TopStatusPill.BorderBrush = Res(on ? "Brush.AccentBorder" : paused ? "Brush.WarnSoft" : "Brush.Border");
+        TopStatusText.Foreground = Res(shellBrush);
+        SideStatusDot.Fill = Res(shellBrush);
+        SideStatusTitle.Text = paused ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? "Пауза до перезагрузки" : pausedLabel) : shellStatus;
         SideStatusSub.Text = strat;
         bool autoOn = settings.ServiceAutoStart && st.ServiceRunning && st.ServiceAuto && st.IsManagedByUs;
-        SideAutoText.Text = autoOn ? "Автозапуск службы включён" : settings.ServiceAutoStart ? (on ? "Автозапуск вне службы" : "Автозапуск настроен · обход выключен") : "Автозапуск службы выключен";
-        SideAutoText.Foreground = Res(autoOn ? "Brush.Ok" : settings.ServiceAutoStart ? "Brush.Warn" : "Brush.Muted");
+        SideAutoText.Text = paused ? (settings.ServiceAutoStart ? "Автозапуск сохранён · пауза" : "Автозапуск службы выключен") : autoOn ? "Автозапуск службы включён" : settings.ServiceAutoStart ? (on ? "Автозапуск вне службы" : "Автозапуск настроен · обход выключен") : "Автозапуск службы выключен";
+        SideAutoText.Foreground = Res((autoOn && !paused) ? "Brush.Ok" : settings.ServiceAutoStart ? "Brush.Warn" : "Brush.Muted");
         SideAutoIcon.Stroke = Res(autoOn ? "Brush.Ok" : "Brush.Muted");
         AdminPill.Background = Res(_admin ? "Brush.Surface" : "Brush.WarnSoft");
         AdminPill.BorderBrush = Res(_admin ? "Brush.Border" : "#5A4428");
@@ -409,11 +444,11 @@ public partial class MainWindow : Window
         var classic = engines.FirstOrDefault(e => e.Kind == EngineKind.Classic && e.IsAvailable);
         BottomEngineText.Text = $"Ядро: Zapret {modern?.Version ?? "—"} · Classic {classic?.Version ?? "—"}";
         BtnAccent.ToolTip = $"Сменить цвет интерфейса · сейчас: {AccentTheme.Current.Title}";
-        BottomDot.Fill = Res(on ? "Brush.Ok" : "Brush.Muted");
+        BottomDot.Fill = Res(on ? "Brush.Ok" : paused ? "Brush.Warn" : "Brush.Muted");
         if (!_initializing && !_exiting)
         {
-            string msg = on ? "Обход активен · служба Windows" : "Обход остановлен";
-            if (BottomMessage.Text.StartsWith("Инициализация") || BottomMessage.Text.StartsWith("Проверяю") || BottomMessage.Text.StartsWith("Система готова") || BottomMessage.Text.StartsWith("Обход "))
+            string msg = on ? "Обход активен · служба Windows" : paused ? pausedLabel : "Обход остановлен";
+            if (BottomMessage.Text.StartsWith("Инициализация") || BottomMessage.Text.StartsWith("Проверяю") || BottomMessage.Text.StartsWith("Система готова") || BottomMessage.Text.StartsWith("Обход ") || BottomMessage.Text.StartsWith("Пауза "))
                 BottomMessage.Text = msg;
         }
         UpdateTrayVisual(st);
@@ -445,6 +480,8 @@ public partial class MainWindow : Window
         popup.AutotuneRequested += () => { popup.Hide(); RestoreFromTray(); Navigate("autotune"); };
         popup.ExitRequested += () => { popup.Hide(); _ = ExitAsync(); };
         popup.BypassToggleRequested += () => { _ = TrayToggleBypassAsync(); };
+        popup.PauseRequested += duration => { _ = TrayPauseAsync(duration); };
+        popup.PauseUntilRebootRequested += () => { _ = TrayPauseUntilRebootAsync(); };
         popup.DnsToggleRequested += on => { _ = TraySetDnsAsync(on); };
         popup.ProxyToggleRequested += on => { _ = TraySetProxyAsync(on); };
         popup.WatchdogToggleRequested += on => TraySetWatchdog(on);
@@ -472,7 +509,8 @@ public partial class MainWindow : Window
         }
         var tg = _host.TgWsProxy.GetState();
         bool dnsOn = _trayDnsStatus is { IsManagedOnPc: true, MatchesPreset: true };
-        string tip = $"Zapret Control — {(st.Running ? "обход работает" : "обход остановлен")} · DNS {(dnsOn ? "вкл" : "авто")} · TG-прокси {(tg.Running ? "вкл" : "выкл")}";
+        string bypassTip = st.Running ? "обход работает" : st.Pause.IsActive ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? "пауза до ребута" : $"пауза до {st.Pause.ResumeAtLocalLabel}") : "обход остановлен";
+        string tip = $"Zapret Control — {bypassTip} · DNS {(dnsOn ? "вкл" : "авто")} · TG-прокси {(tg.Running ? "вкл" : "выкл")}";
         _tray.Text = tip.Length > 63 ? tip[..63] : tip;
     }
 
@@ -482,8 +520,9 @@ public partial class MainWindow : Window
         var settings = _host.Bypass.Settings;
         var (strategy, engine) = _host.Bypass.ResolveActive();
         bool alert = settings.WatchdogEnabled && settings.LastWatchdogResult.StartsWith("Тревога", StringComparison.Ordinal);
-        string status = st.Running ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : "Обход остановлен";
-        string statusBrush = st.Running ? (alert ? "Brush.Warn" : "Brush.Accent") : "Brush.Muted";
+        bool paused = !st.Running && st.Pause.IsActive;
+        string status = st.Running ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : paused ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? "Пауза до перезагрузки Windows" : $"Пауза до {st.Pause.ResumeAtLocalLabel}") : "Обход остановлен";
+        string statusBrush = st.Running ? (alert ? "Brush.Warn" : "Brush.Accent") : paused ? "Brush.Warn" : "Brush.Muted";
         string strategyLine = strategy is null ? settings.ActiveStrategy : $"{strategy.FileName} · {engine?.Name} {engine?.Version}";
 
         var dns = _trayDnsStatus;
@@ -508,7 +547,7 @@ public partial class MainWindow : Window
             : $"Включён · {settings.LastWatchdogResult}";
         _trayPopup.SetState(new TrayMenuState
         {
-            BypassRunning = st.Running, BypassBusy = _trayBusyBypass, AutotuneRunning = _autotune.IsRunning,
+            BypassRunning = st.Running, BypassPaused = paused, BypassBusy = _trayBusyBypass, AutotuneRunning = _autotune.IsRunning,
             StatusText = status, StatusBrushKey = statusBrush, StrategyText = strategyLine,
             DnsOn = dnsOn, DnsEnabled = !_trayBusyDns && dns is not null && dns.Adapters.Count > 0, DnsSubtitle = dnsText,
             ProxyOn = proxy.Running, ProxyEnabled = !_trayBusyProxy && !proxy.ExternalInstanceRunning, ProxySubtitle = proxyText,
@@ -593,7 +632,9 @@ public partial class MainWindow : Window
         {
             var settings = _host.Bypass.Settings;
             OperationResult r;
-            if (_host.Bypass.GetStatus().Running)
+            var before = _host.Bypass.GetStatus();
+            bool wasPaused = before.Pause.IsActive;
+            if (before.Running)
             {
                 r = await _host.Bypass.StopAsync();
                 SetTrayNotice(r.Ok ? "Обход остановлен. Служба и автозапуск сохранены." : r.Message, r.Ok ? "Brush.Ok" : "Brush.Danger");
@@ -605,12 +646,52 @@ public partial class MainWindow : Window
                 else
                 {
                     r = await _host.Bypass.StartAsync(strategy, true, settings.ServiceAutoStart);
-                    SetTrayNotice(r.Ok ? $"Обход запущен · {strategy.FileName}" : r.Message, r.Ok ? "Brush.Ok" : "Brush.Danger");
+                    SetTrayNotice(r.Ok ? (wasPaused ? $"Пауза снята · обход снова работает · {strategy.FileName}" : $"Обход запущен · {strategy.FileName}") : r.Message, r.Ok ? "Brush.Ok" : "Brush.Danger");
+                    if (r.Ok && wasPaused) _ = _overview.RefreshAfterResumeAsync();
                 }
             }
             if (!r.Ok) _host.Log.Warn("ТРЕЙ", "Действие с обходом: " + r.Message);
         }
         catch (Exception ex) { _host.Log.Error("ТРЕЙ", "Ошибка управления обходом: " + ex.Message); SetTrayNotice("Ошибка: " + ex.Message, "Brush.Danger"); }
+    finally { _trayBusyBypass = false; UpdateShell(); }
+    }
+
+    private async Task TrayPauseAsync(TimeSpan duration)
+    {
+        if (_trayBusyBypass || _exiting) return;
+        _trayBusyBypass = true;
+        SetTrayNotice("Ставлю обход на паузу…", "Brush.Muted");
+        try
+        {
+            var result = await _host.Bypass.PauseAsync(duration);
+            if (result.Ok)
+            {
+                var pause = _host.Bypass.GetPauseInfo();
+                SetTrayNotice($"Пауза до {pause.ResumeAtLocalLabel} · обход включится автоматически", "Brush.Ok");
+                try { _tray?.ShowBalloonTip(6000, "Обход приостановлен", $"Пауза до {pause.ResumeAtLocalLabel}. После таймера обход возобновится автоматически, пока приложение открыто или в трее.", Forms.ToolTipIcon.Info); } catch { }
+            }
+            else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу: " + result.Message); }
+        }
+        catch (Exception ex) { _host.Log.Error("ПАУЗА", "Ошибка паузы обхода: " + ex.Message); SetTrayNotice("Ошибка паузы: " + ex.Message, "Brush.Danger"); }
+        finally { _trayBusyBypass = false; UpdateShell(); }
+    }
+
+    private async Task TrayPauseUntilRebootAsync()
+    {
+        if (_trayBusyBypass || _exiting) return;
+        _trayBusyBypass = true;
+        SetTrayNotice("Ставлю обход на паузу до перезагрузки…", "Brush.Muted");
+        try
+        {
+            var result = await _host.Bypass.PauseUntilRebootAsync();
+            if (result.Ok)
+            {
+                SetTrayNotice("Пауза до перезагрузки Windows · автозапуск службы сохранён", "Brush.Ok");
+                try { _tray?.ShowBalloonTip(7000, "Обход приостановлен", "Обход не будет запускаться до перезагрузки Windows. После входа в систему служба снова заработает и пауза завершится.", Forms.ToolTipIcon.Info); } catch { }
+            }
+            else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу до перезагрузки: " + result.Message); }
+        }
+        catch (Exception ex) { _host.Log.Error("ПАУЗА", "Ошибка паузы до перезагрузки: " + ex.Message); SetTrayNotice("Ошибка паузы: " + ex.Message, "Brush.Danger"); }
         finally { _trayBusyBypass = false; UpdateShell(); }
     }
 

@@ -42,17 +42,21 @@ public partial class OverviewView : UserControl
         await dnsTask;
     }
 
+    /// <summary>After an automatic or tray-initiated resume the old availability rows belong to the paused state; probe again.</summary>
+    public Task RefreshAfterResumeAsync() => RunDiagnosticsAsync();
+
     public void ApplyStatus(BypassStatus s)
     {
         _status = s;
         var settings = _host.Bypass.Settings;
         bool on = s.Running;
+        bool paused = !on && s.Pause.IsActive;
         HeroCard.Background = Res(on ? "Brush.HeroActive" : "Brush.HeroIdle");
-        HeroCard.BorderBrush = Res(on ? "Brush.AccentBorder" : "Brush.Border");
-        HeroTitle.Text = on ? "Обход работает" : "Обход остановлен";
-        HeroEyebrowDot.Fill = Res(on ? "Brush.Accent" : "Brush.Muted");
-        HeroEyebrow.Foreground = Res(on ? "Brush.Accent" : "Brush.Muted");
-        HeroEyebrow.Text = on ? "СОЕДИНЕНИЕ ЗАЩИЩЕНО" : "СИСТЕМНЫЙ ОБХОД ВЫКЛЮЧЕН";
+        HeroCard.BorderBrush = Res(on ? "Brush.AccentBorder" : paused ? "Brush.WarnSoft" : "Brush.Border");
+        HeroTitle.Text = on ? "Обход работает" : paused ? "Обход на паузе" : "Обход остановлен";
+        HeroEyebrowDot.Fill = Res(on ? "Brush.Accent" : paused ? "Brush.Warn" : "Brush.Muted");
+        HeroEyebrow.Foreground = Res(on ? "Brush.Accent" : paused ? "Brush.Warn" : "Brush.Muted");
+        HeroEyebrow.Text = on ? "СОЕДИНЕНИЕ ЗАЩИЩЕНО" : paused ? (s.Pause.Mode == BypassPauseMode.UntilReboot ? "ПАУЗА ДО ПЕРЕЗАГРУЗКИ WINDOWS" : $"ПАУЗА ДО {s.Pause.ResumeAtLocalLabel}") : "СИСТЕМНЫЙ ОБХОД ВЫКЛЮЧЕН";
 
         var (strategy, engine) = _host.Bypass.ResolveActive();
         string stratName = strategy?.FileName ?? settings.ActiveStrategy;
@@ -65,6 +69,9 @@ public partial class OverviewView : UserControl
             HeroEyebrowDot.Fill = Res("Brush.Warn");
             HeroEyebrow.Foreground = Res("Brush.Warn");
         }
+        else if (paused) HeroDescription.Text = s.Pause.Mode == BypassPauseMode.UntilReboot
+            ? "Обход не будет запускаться до перезагрузки Windows. Автозапуск службы сохранён: после перезагрузки обход включится снова."
+            : $"Обход приостановлен по таймеру и включится автоматически в {s.Pause.ResumeAtLocalLabel}. Приложение должно оставаться открытым или в трее.";
         else HeroDescription.Text = on
             ? "Служба Windows удерживает соединение и стартует вместе с системой. Открывать приложение для этого не нужно."
             : "Включите обход — приложение установит службу Windows с автозапуском и сразу проверит доступность сервисов.";
@@ -72,9 +79,9 @@ public partial class OverviewView : UserControl
         // Orb and main button
         var accent = Res("Brush.Accent");
         var muted = Res("Brush.Muted");
-        OrbGlyph.Stroke = on ? accent : Res("Brush.TextSoft");
-        OrbActionText.Foreground = on ? accent : muted;
-        OrbActionText.Text = on ? "ОТКЛЮЧИТЬ" : "ВКЛЮЧИТЬ";
+        OrbGlyph.Stroke = on ? accent : paused ? Res("Brush.Warn") : Res("Brush.TextSoft");
+        OrbActionText.Foreground = on ? accent : paused ? Res("Brush.Warn") : muted;
+        OrbActionText.Text = on ? "ОТКЛЮЧИТЬ" : paused ? "ПРОДОЛЖИТЬ" : "ВКЛЮЧИТЬ";
         OrbCore.Stroke = on ? Res("Brush.AccentBorder") : Res("Brush.Border");
         OrbRing.Stroke = on ? Res("Brush.AccentBorder") : Res("Brush.Border");
         var pal = AccentTheme.Current;
@@ -102,7 +109,7 @@ public partial class OverviewView : UserControl
         }
 
         BtnToggle.Style = (Style)FindResource(on ? "Button.DangerOutlined" : "Button.Primary");
-        BtnToggleText.Text = on ? "Остановить обход" : "Запустить обход";
+        BtnToggleText.Text = on ? "Остановить обход" : paused ? "Продолжить обход" : "Запустить обход";
         BtnToggleIcon.Data = Geo(on ? "Icon.Stop" : "Icon.Play");
 
         // Metric 1: service / autostart
@@ -122,6 +129,12 @@ public partial class OverviewView : UserControl
         {
             AutoValueText.Text = "Вне службы";
             AutoSubText.Text = "Процесс не переживёт перезагрузку. Перезапустите обход.";
+            AutoDot.Fill = Res("Brush.Warn");
+        }
+        else if (paused)
+        {
+            AutoValueText.Text = "На паузе";
+            AutoSubText.Text = s.Pause.Mode == BypassPauseMode.UntilReboot ? "До перезагрузки Windows · автозапуск службы сохранён." : $"До {s.Pause.ResumeAtLocalLabel} · затем обход включится автоматически.";
             AutoDot.Fill = Res("Brush.Warn");
         }
         else

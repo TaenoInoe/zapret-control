@@ -7,6 +7,7 @@ namespace ZapretControl.Views;
 public sealed class TrayMenuState
 {
     public bool BypassRunning { get; set; }
+    public bool BypassPaused { get; set; }
     public bool BypassBusy { get; set; }
     public bool AutotuneRunning { get; set; }
     public string StatusText { get; set; } = "";
@@ -34,6 +35,8 @@ public partial class TrayPopup : Window
     public event Action? AutotuneRequested;
     public event Action? ExitRequested;
     public event Action? BypassToggleRequested;
+    public event Action<TimeSpan>? PauseRequested;
+    public event Action? PauseUntilRebootRequested;
     public event Action<bool>? DnsToggleRequested;
     public event Action<bool>? ProxyToggleRequested;
     public event Action<bool>? WatchdogToggleRequested;
@@ -61,6 +64,9 @@ public partial class TrayPopup : Window
             BtnTrayBypassStop.Visibility = s.BypassRunning ? Visibility.Visible : Visibility.Collapsed;
             BtnTrayBypassStart.IsEnabled = !s.BypassBusy;
             BtnTrayBypassStop.IsEnabled = !s.BypassBusy;
+            TxtTrayBypassStart.Text = s.BypassPaused ? "Продолжить обход" : "Запустить обход";
+            TrayPausePanel.Visibility = s.BypassRunning && !s.BypassBusy ? Visibility.Visible : Visibility.Collapsed;
+            BtnPause15.IsEnabled = BtnPause60.IsEnabled = BtnPauseReboot.IsEnabled = !s.BypassBusy;
             BtnTrayAutotune.IsEnabled = !s.BypassBusy && !s.AutotuneRunning;
             DnsToggle.IsChecked = s.DnsOn;
             DnsToggle.IsEnabled = s.DnsEnabled;
@@ -80,6 +86,9 @@ public partial class TrayPopup : Window
 
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
     private void Bypass_Click(object sender, RoutedEventArgs e) { if (!_sync) BypassToggleRequested?.Invoke(); }
+    private void Pause15_Click(object sender, RoutedEventArgs e) { if (!_sync) PauseRequested?.Invoke(TimeSpan.FromMinutes(15)); }
+    private void Pause60_Click(object sender, RoutedEventArgs e) { if (!_sync) PauseRequested?.Invoke(TimeSpan.FromHours(1)); }
+    private void PauseReboot_Click(object sender, RoutedEventArgs e) { if (!_sync) PauseUntilRebootRequested?.Invoke(); }
     private void Autotune_Click(object sender, RoutedEventArgs e) { if (!_sync) AutotuneRequested?.Invoke(); }
     private void Open_Click(object sender, RoutedEventArgs e) { if (!_sync) OpenRequested?.Invoke(); }
     private void Exit_Click(object sender, RoutedEventArgs e) { if (!_sync) ExitRequested?.Invoke(); }

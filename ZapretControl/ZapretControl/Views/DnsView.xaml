@@ -146,6 +146,41 @@
                             <TextBlock x:Name="PreviewText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,6,0,0" Text="—"/>
                         </StackPanel>
                     </Border>
+
+                    <!-- Read-only diagnostics: tests DoH endpoints and plain UDP resolvers without changing settings -->
+                    <Border Style="{StaticResource Card}" Padding="19,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="17" Height="17" Stretch="Uniform" Data="{StaticResource Icon.Pulse}" Stroke="{DynamicResource Brush.Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                    <TextBlock Style="{StaticResource T.H3}" Text="Проверка DNS" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="BtnDnsDiag" Style="{StaticResource Button.Secondary}" Height="32" Padding="12,0" HorizontalAlignment="Right" Click="BtnDnsDiag_Click" AutomationProperties.Name="Проверить DNS-серверы">
+                                    <TextBlock x:Name="BtnDnsDiagText" Text="Проверить" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                            </Grid>
+                            <TextBlock x:Name="DnsDiagSummary" Style="{StaticResource T.Body}" FontSize="12.2" LineHeight="18" TextWrapping="Wrap" Margin="0,10,0,0" Text="Безопасно проверю Google и Cloudflare: контрольный DNS-запрос через DoH и обычный UDP/53. Настройки меняться не будут."/>
+                            <ItemsControl x:Name="DnsDiagList" Margin="0,9,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="10" Padding="10,7" Margin="0,0,0,5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                                                    <TextBlock Text="{Binding Endpoint}" FontFamily="{StaticResource Font.Mono}" FontSize="10.2" Foreground="{StaticResource Brush.Muted}" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Latency}" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" Margin="8,0,10,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" MinWidth="68" TextAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="DnsDiagAdvice" Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" TextWrapping="Wrap" Margin="0,5,0,0" Visibility="Collapsed"/>
+                            <TextBlock x:Name="DnsDiagTime" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" Margin="0,7,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </Grid>

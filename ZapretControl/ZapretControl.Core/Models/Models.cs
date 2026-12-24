@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 5;
+    public int SchemaVersion { get; set; } = 6;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -61,6 +61,10 @@ public sealed class AppSettings
     public DateTime? WatchdogGoodSinceUtc { get; set; }
     public DateTime? LastWatchdogCheckUtc { get; set; }
     public string LastWatchdogResult { get; set; } = "";
+    /// <summary>Persistent bypass pause. Timed pause stores an absolute UTC deadline; reboot pause is bound to the current Windows boot.</summary>
+    public DateTime? BypassPauseUntilUtc { get; set; }
+    public bool BypassPausedUntilReboot { get; set; }
+    public string BypassPauseBootId { get; set; } = "";
     public bool FirstRunCompleted { get; set; }
 }
 

@@ -498,7 +498,7 @@ switch (mode)
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 5, "new settings normalize watchdog interval and threshold");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 6, "new settings normalize watchdog interval and threshold");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);
@@ -556,6 +556,48 @@ switch (mode)
             Check(taskScript.Contains("-ExecutionTimeLimit ([TimeSpan]::Zero)") && taskScript.Contains("-MultipleInstances IgnoreNew") && taskScript.Contains("-RestartCount 3"), "autostart task has no time limit, avoids duplicates and restarts on failure");
             Check(StartupRegistration.TaskName == "Zapret Control" && StartupRegistration.BuildUnregisterScript().Contains("Unregister-ScheduledTask -TaskName $task -Confirm:$false") && StartupRegistration.BuildUnregisterScript().Contains("ZC_TASK_REMOVED"), "autostart task can be removed cleanly on disable/uninstall");
 
+            // 6a. DNS diagnostics codec/parser and benchmark report with injected HTTP/UDP transports (no real network in tests).
+            byte[] wireQuery = DnsWireFormat.BuildQuery("example.com", 0x1234);
+            Check(wireQuery.Length == 29 && wireQuery[0] == 0x12 && wireQuery[1] == 0x34 && wireQuery[2] == 0x01 && wireQuery[4] == 0 && wireQuery[5] == 1 && wireQuery[12] == 7 && wireQuery[29 - 4] == 0 && wireQuery[^1] == 1, "DNS wire query encodes ID, RD flag, label length and A/IN question");
+            byte[] wireAnswer = new byte[12]; wireAnswer[0] = 0x12; wireAnswer[1] = 0x34; wireAnswer[2] = 0x81; wireAnswer[3] = 0x80; wireAnswer[5] = 1;
+            Check(DnsWireFormat.ResponseCode(wireAnswer, 0x1234) == 0, "matching DNS response with NOERROR is accepted");
+            wireAnswer[0] = 0x99; Check(DnsWireFormat.ResponseCode(wireAnswer, 0x1234) == -1, "DNS response with another transaction ID is rejected");
+            wireAnswer[0] = 0x12; wireAnswer[3] = 0x82; Check(DnsWireFormat.ResponseCode(wireAnswer, 0x1234) == 2, "DNS SERVFAIL response code is reported");
+            Check(DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":0,\"Answer\":[{\"name\":\"example.com.\",\"type\":1,\"TTL\":60,\"data\":\"93.184.216.34\"}]}"), "DoH JSON with an IPv4 A answer is accepted");
+            Check(!DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":2,\"Answer\":[]}") && !DnsDiagnosticsService.IsValidDohAnswer("not json") && !DnsDiagnosticsService.IsValidDohAnswer("{\"Status\":0,\"Answer\":[{\"type\":1,\"data\":\"not-an-ip\"}]}"), "failed or malformed DoH answers are rejected");
+            var diagSvc = new DnsDiagnosticsService(new FakeDohHandler(), (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title + " · UDP 53", Endpoint = server + " · UDP/53", Ok = title == "Google DNS", LatencyMs = title == "Google DNS" ? 21 : 0, Status = title == "Google DNS" ? "отвечает" : "таймаут" }));
+            var diagReport = await diagSvc.RunAsync(new DnsStatus());
+            Check(diagReport.Rows.Count == 4 && diagReport.Rows.Count(r => r.IsDoh && r.Ok) == 1 && diagReport.Rows.Count(r => !r.IsDoh && r.Ok) == 1 && diagReport.AnyDohOk, "DNS diagnostics combines two DoH probes and two UDP probes");
+            Check(diagReport.Summary.Contains("только один") && diagReport.Advice.Contains("Активный сетевой адаптер не найден"), "DNS diagnostics explains partial DoH availability and missing adapter");
+            var diagFull = new DnsDiagnosticsService(new FakeDohHandler { CloudflareOk = true }, (title, server, token) => Task.FromResult(new DnsDiagnosticRow { Title = title, Ok = true, LatencyMs = 15, Status = "отвечает" }));
+            var diagReportFull = await diagFull.RunAsync(new DnsStatus());
+            Check(diagReportFull.Summary.StartsWith("Оба DoH-сервера отвечают"), "DNS diagnostics reports both DoH providers healthy");
+
+            // 6b. Persistent pause policy: timed deadlines, stable boot identifier and reboot expiry.
+            var pauseNow = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+            string bootA = BypassPausePolicy.BootId(pauseNow, (long)TimeSpan.FromHours(5).TotalMilliseconds);
+            string bootSameLater = BypassPausePolicy.BootId(pauseNow.AddMinutes(2), (long)TimeSpan.FromMinutes(302).TotalMilliseconds);
+            string bootAfterReboot = BypassPausePolicy.BootId(pauseNow.AddHours(2), 30000);
+            Check(bootA == bootSameLater && bootA != bootAfterReboot, "boot identifier is stable within one boot despite small clock drift and changes after reboot");
+            var pauseSettings = new AppSettings();
+            Check(BypassPausePolicy.Evaluate(pauseSettings, pauseNow, bootA).Mode == BypassPauseMode.None, "fresh settings have no pause");
+            pauseSettings.BypassPauseUntilUtc = pauseNow.AddMinutes(15);
+            var timedPause = BypassPausePolicy.Evaluate(pauseSettings, pauseNow, bootA);
+            Check(timedPause.IsActive && !timedPause.IsExpired && timedPause.Mode == BypassPauseMode.Timed && timedPause.ResumeAtUtc == pauseNow.AddMinutes(15), "timed pause is active until its absolute UTC deadline");
+            var expiredPause = BypassPausePolicy.Evaluate(pauseSettings, pauseNow.AddMinutes(15), bootA);
+            Check(!expiredPause.IsActive && expiredPause.IsExpired && expiredPause.Mode == BypassPauseMode.Timed, "timed pause expires exactly at its deadline");
+            BypassPausePolicy.Clear(pauseSettings); pauseSettings.BypassPausedUntilReboot = true; pauseSettings.BypassPauseBootId = bootA;
+            var rebootPause = BypassPausePolicy.Evaluate(pauseSettings, pauseNow.AddMinutes(3), bootSameLater);
+            Check(rebootPause.IsActive && rebootPause.Mode == BypassPauseMode.UntilReboot, "until-reboot pause survives application restart in the same Windows boot");
+            var rebootExpired = BypassPausePolicy.Evaluate(pauseSettings, pauseNow.AddHours(2), bootAfterReboot);
+            Check(!rebootExpired.IsActive && rebootExpired.IsExpired && rebootExpired.Mode == BypassPauseMode.UntilReboot, "until-reboot pause expires after Windows restarts");
+            BypassPausePolicy.Clear(pauseSettings);
+            Check(!pauseSettings.BypassPausedUntilReboot && pauseSettings.BypassPauseUntilUtc is null && pauseSettings.BypassPauseBootId == "", "clearing pause removes every persisted marker");
+            var pausedBackup = new AppSettings { BypassPausedUntilReboot = true, BypassPauseBootId = "old-boot", BypassPauseUntilUtc = pauseNow.AddHours(1) };
+            var restoreTarget = new AppSettings();
+            BackupService.ApplySettings(restoreTarget, pausedBackup);
+            Check(!restoreTarget.BypassPausedUntilReboot && restoreTarget.BypassPauseBootId == "" && restoreTarget.BypassPauseUntilUtc is null, "restoring settings from backup never pauses the live bypass");
+
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");
             Check(TrayVisualPolicy.Resolve(true, true, false) == TrayVisualState.Running, "managed running service selects the filled accent tray tile");
@@ -580,6 +622,20 @@ switch (mode)
     default:
         Console.WriteLine("Usage: ZapretControl.Tests args | lists-test | core-test | assist-test | tgws-test");
         return 2;
+}
+
+internal sealed class FakeDohHandler : HttpMessageHandler
+{
+    public bool CloudflareOk { get; set; }
+    private const string Good = "{\"Status\":0,\"Answer\":[{\"name\":\"example.com.\",\"type\":1,\"TTL\":60,\"data\":\"93.184.216.34\"}]}";
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        string host = request.RequestUri?.Host ?? "";
+        if (host == "dns.google") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Good) });
+        if (host == "cloudflare-dns.com")
+            return Task.FromResult(new HttpResponseMessage(CloudflareOk ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable) { Content = new StringContent(CloudflareOk ? Good : "{}") });
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
 }
 
 internal sealed class FakeGitHubHandler : HttpMessageHandler

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Collections.ObjectModel;
 using ZapretControl.Services;
 
 namespace ZapretControl.Views;
@@ -12,11 +13,15 @@ public partial class DnsView : UserControl
     private string _selectedId = "google-cloudflare";
     private bool _busy;
     private bool _ready;
+    private bool _diagBusy;
+    private readonly ObservableCollection<DnsDiagItem> _diagRows = new();
+    private readonly DnsDiagnosticsService _diagService = new();
 
     public DnsView(AppHost host)
     {
         InitializeComponent();
         _host = host;
+        DnsDiagList.ItemsSource = _diagRows;
         var saved = DnsService.FindPreset(host.Bypass.Settings.DnsPreset)?.Id ?? "google-cloudflare";
         _selectedId = saved;
         PresetGoogleCloudflare.IsChecked = saved == "google-cloudflare";
@@ -28,6 +33,53 @@ public partial class DnsView : UserControl
     }
 
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
+
+    private sealed class DnsDiagItem
+    {
+        public string Title { get; set; } = "";
+        public string Endpoint { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Latency { get; set; } = "";
+        public Brush StatusBrush { get; set; } = Brushes.Gray;
+    }
+
+    private async void BtnDnsDiag_Click(object sender, RoutedEventArgs e) => await RunDnsDiagnosticsAsync();
+
+    private async Task RunDnsDiagnosticsAsync()
+    {
+        if (_diagBusy) return;
+        _diagBusy = true;
+        BtnDnsDiag.IsEnabled = false; BtnDnsDiagText.Text = "Проверяю…";
+        _diagRows.Clear(); DnsDiagAdvice.Visibility = Visibility.Collapsed; DnsDiagTime.Visibility = Visibility.Collapsed;
+        DnsDiagSummary.Text = "Проверяю Google и Cloudflare через DoH и UDP/53. Настройки не изменяются…";
+        try
+        {
+            if (_dns.Adapters.Count == 0 && string.IsNullOrEmpty(_dns.DohMode)) { _dns = await _host.Dns.QueryStatusAsync(_selectedId); ApplyStatus(); }
+            var report = await _diagService.RunAsync(_dns);
+            _diagRows.Clear();
+            foreach (var row in report.Rows)
+            {
+                _diagRows.Add(new DnsDiagItem
+                {
+                    Title = row.Title, Endpoint = row.Endpoint, Status = row.Ok ? row.Status : row.Status,
+                    Latency = row.Ok ? $"{row.LatencyMs} мс" : "—", StatusBrush = Res(row.Ok ? "Brush.Ok" : "Brush.Danger"),
+                });
+            }
+            DnsDiagSummary.Text = report.Summary;
+            DnsDiagAdvice.Text = report.Advice; DnsDiagAdvice.Visibility = Visibility.Visible;
+            DnsDiagTime.Text = $"Проверено {report.CheckedAtLocal:HH:mm:ss} · только диагностика, DNS-настройки не менялись"; DnsDiagTime.Visibility = Visibility.Visible;
+            _host.Log.Info("DNS", $"Диагностика: {report.Summary} {string.Join("; ", report.Rows.Select(r => $"{r.Title}: {(r.Ok ? $"{r.LatencyMs} мс" : r.Status)}"))}");
+        }
+        catch (Exception ex)
+        {
+            DnsDiagSummary.Text = "Не удалось выполнить проверку: " + ex.Message;
+            _host.Log.Warn("DNS", "Ошибка диагностики DNS: " + ex.Message);
+        }
+        finally
+        {
+            _diagBusy = false; BtnDnsDiag.IsEnabled = true; BtnDnsDiagText.Text = "Проверить";
+        }
+    }
 
     public async Task OnShownAsync() => await RefreshAsync();
 
