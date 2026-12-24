@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.15.0 — обзор состояния обхода" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.16.0 — обзор состояния обхода" width="920">
 </div>
 
 <h1 align="center">Zapret Control</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Версия 3.15.0" src="https://img.shields.io/badge/version-3.15.0-FF7A6B?style=flat-square">
+  <img alt="Версия 3.16.0" src="https://img.shields.io/badge/version-3.16.0-FF7A6B?style=flat-square">
   <img alt="Windows 10 и 11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-55E6F5?style=flat-square">
   <img alt="C Sharp, WPF, .NET 10" src="https://img.shields.io/badge/stack-C%23%20%C2%B7%20WPF%20%C2%B7%20.NET%2010-6FB5FF?style=flat-square">
   <img alt="Открытый исходный код, MIT" src="https://img.shields.io/badge/license-MIT%20%C2%B7%20Taeno-69E0A8?style=flat-square">
@@ -56,6 +56,7 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 | **Профили сети** | Привязка сохранённого набора к активному сетевому подключению Windows и MAC шлюза. В профиле выбираются стратегия обхода, DNS-политика и действие для встроенного Telegram-прокси. Ручное «Применить» и необязательное автопереключение при входе в сеть; незнакомая сеть ничего не меняет. |
 | **История соединения** | Локальные графики взвешенной доступности и средней задержки за 24 часа, 7 или 30 дней, сравнение стратегий по числу замеров, доступности и задержке, журнал событий автоматики. Без облака и телеметрии; включение, интервал и очистка — в самом разделе. |
 | **CLI** | В комплекте `ZapretControl.Cli.exe`: `status`, `start`, `stop`, `pause [минуты|until-reboot]`, `resume`, `probe`, `history [дней]`, `--help`. Общие настройки, служба и локальная история с GUI; установка в `Program Files\ZapretControl`. Для управления службой нужен терминал администратора. |
+| **Обмен стратегиями** | На странице «Стратегии» — экспорт одного профиля `.zapret-profile.json` только из метаданных и аргументов winws, без личных списков и путей, и импорт с проверкой формата/ядра/контрольной суммы, предпросмотром аргументов и созданием отдельного `general (SHARED …).bat`. Файл сообщества не подписан и не активируется автоматически. |
 | **Telegram-прокси** | Встроенный официальный tg-ws-proxy Flowseal: запуск, остановка, порт, автозапуск с резервным подъёмом после входа в Windows, необязательный сторож для автоперезапуска при сбое, подключение к Telegram, офлайн QR-код и доступ с телефона через Tailscale. |
 | **Диагностика** | Переключатели Game Filter, YouTube WS и IPSet без правки `.bat`, а также ZIP-отчёт для поддержки без токенов и содержимого списков. |
 | **Обновления** | Публичные подписанные релизы GitHub проверяются без встроенных токенов. Подпись RSA-3072, SHA-256, форматированные заметки, тихая установка с сохранением данных. |
@@ -188,7 +189,7 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 ### Сторож Telegram-прокси
 
 <div align="center">
-  <img src="assets/telegram-watchdog.png" alt="Zapret Control 3.15.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
+  <img src="assets/telegram-watchdog.png" alt="Zapret Control 3.16.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
 </div>
 
 В карточке настроек Telegram-прокси есть отдельный переключатель **«Сторож
@@ -432,5 +433,5 @@ licence, or guaranteed support.*
 ---
 
 <p align="center">
-  <sub>Zapret Control 3.15.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
+  <sub>Zapret Control 3.16.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
 </p>

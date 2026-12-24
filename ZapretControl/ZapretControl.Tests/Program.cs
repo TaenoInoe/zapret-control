@@ -673,6 +673,29 @@ switch (mode)
             }
             finally { try { if (Directory.Exists(histRoot)) Directory.Delete(histRoot, true); } catch { } }
 
+            // 6g. Community strategy exchange keeps only winws arguments and builds a clean launcher; checksum/engine/shell checks.
+            string shareRoot = Path.Combine(Path.GetTempPath(), "zc-share-test-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(shareRoot);
+            try
+            {
+                string originalBat = Path.Combine(shareRoot, "general-private.bat");
+                File.WriteAllText(originalBat, "@echo off\r\nrem PRIVATE-COMMENT C:\\Users\\Taeno\\secret-folder\r\necho PRIVATE-ECHO\r\n\"%BIN%winws2.exe\" --wf-tcp=80 --dpi-desync=fake --dpi-desync-fake-tls=0x00\r\n", Encoding.UTF8);
+                var shareEngine = new EngineInfo { Id = "modern-2.0.0", Version = "2.0.0", Name = "Zapret 2", Kind = EngineKind.Modern, RootPath = shareRoot, ExecutableName = "winws2.exe" };
+                var shareDesc = new StrategyDescriptor { DisplayName = "Мой профиль", EngineId = shareEngine.Id, EngineVersion = shareEngine.Version, FileName = "general-private.bat", FilePath = originalBat, Description = "Личный тест", Tags = new() { "YouTube", "TCP" }, ProfileCount = 1 };
+                var shareExported = StrategyShareService.Export(shareDesc, shareEngine, out string shareJson);
+                Check(shareExported.Ok && shareJson.Contains("--wf-tcp=80") && shareJson.Contains("--dpi-desync=fake") && !shareJson.Contains("PRIVATE-COMMENT") && !shareJson.Contains("PRIVATE-ECHO") && !shareJson.Contains("secret-folder"), "community export extracts only winws arguments and metadata, not original batch text or local paths");
+                var validated = StrategyShareService.Validate(shareJson, shareEngine, out var shareDoc);
+                Check(validated.Ok && shareDoc is not null && shareDoc.FormatVersion == 1 && shareDoc.EngineId == shareEngine.Id, "community profile validates format, engine/version, metadata and checksum");
+                var foreignEngine = new EngineInfo { Id = "classic-1.9.9d", Version = "1.9.9d", Name = "Zapret Classic", Kind = EngineKind.Classic, RootPath = shareRoot, ExecutableName = "winws.exe" };
+                Check(!StrategyShareService.Validate(shareJson, foreignEngine, out _).Ok, "community profile is rejected for a different engine generation/version");
+                string tampered = shareJson.Replace("--wf-tcp=80", "--wf-tcp=443"); Check(!StrategyShareService.Validate(tampered, shareEngine, out _).Ok, "modified community command fails the integrity checksum");
+                var badShell = new SharedStrategyDocument { Title = "bad", EngineId = shareEngine.Id, EngineVersion = shareEngine.Version, CommandArgs = "--wf-tcp=80 & calc.exe", Sha256 = StrategyShareService.Hash("--wf-tcp=80 & calc.exe") };
+                Check(!StrategyShareService.Validate(JsonSerializer.Serialize(badShell), shareEngine, out _).Ok, "community profile rejects shell metacharacters");
+                var imported = StrategyShareService.Import(shareJson, shareEngine, out string importedFile, out string importedName);
+                string importedText = File.Exists(importedFile) ? File.ReadAllText(importedFile) : "";
+                Check(imported.Ok && importedName.StartsWith("general (SHARED - ") && importedName.EndsWith(".bat") && importedText.Contains("\"%BIN%winws2.exe\" --wf-tcp=80 --dpi-desync=fake") && !importedText.Contains("PRIVATE-") && !importedText.Contains("secret-folder") && !importedText.Contains("calc.exe"), "community import writes a clean general*.bat launcher without executing or copying untrusted shell lines");
+            }
+            finally { try { if (Directory.Exists(shareRoot)) Directory.Delete(shareRoot, true); } catch { } }
+
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");
             Check(TrayVisualPolicy.Resolve(true, true, false) == TrayVisualState.Running, "managed running service selects the filled accent tray tile");

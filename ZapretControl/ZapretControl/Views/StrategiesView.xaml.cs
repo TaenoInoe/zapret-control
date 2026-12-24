@@ -1,3 +1,4 @@
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -127,6 +128,8 @@ public partial class StrategiesView : UserControl
         }
         BtnActivate.IsEnabled = !_busy;
         BtnStop.IsEnabled = !_busy && st.Running;
+        BtnExport.IsEnabled = !_busy;
+        BtnImport.IsEnabled = !_busy;
     }
 
     private void Feedback(string text, string key)
@@ -139,6 +142,8 @@ public partial class StrategiesView : UserControl
         _busy = busy;
         BtnActivate.IsEnabled = !busy;
         BtnStop.IsEnabled = !busy;
+        BtnExport.IsEnabled = !busy;
+        BtnImport.IsEnabled = !busy;
         StrategyList.IsEnabled = !busy;
     }
 
@@ -174,6 +179,49 @@ public partial class StrategiesView : UserControl
             SetBusy(false); RefreshList(key);
             Feedback(r.Ok ? "Обход остановлен." : r.Message, r.Ok ? "Brush.Ok" : "Brush.Danger");
         }
-        catch (Exception ex) { SetBusy(false); Feedback("Ошибка: " + ex.Message, "Brush.Danger"); }
+    catch (Exception ex) { SetBusy(false); Feedback("Ошибка: " + ex.Message, "Brush.Danger"); }
+    }
+
+    private void BtnExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _selected is null) return;
+        var s = _selected; var engine = _host.Bypass.Engines.FirstOrDefault(x => x.Id.Equals(s.EngineId, StringComparison.OrdinalIgnoreCase));
+        if (engine is null) { Feedback("Ядро стратегии не найдено.", "Brush.Danger"); return; }
+        var exported = StrategyShareService.Export(s, engine, out string json);
+        if (!exported.Ok) { Feedback(exported.Message, "Brush.Danger"); return; }
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Поделиться стратегией Zapret Control", Filter = "Профиль Zapret Control (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", DefaultExt = ".zapret-profile.json", AddExtension = true, OverwritePrompt = true, FileName = Path.GetFileNameWithoutExtension(s.FileName) + ".zapret-profile.json" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, json, new UTF8Encoding(false));
+            _host.Log.Info("СТРАТЕГИИ", $"Экспортирован общий профиль «{s.DisplayName}» для {engine.Name} {engine.Version}: только метаданные и аргументы winws.");
+            Feedback("Профиль сохранён. Это не подписанный релиз и не полная резервная копия: в файле только описание и аргументы winws. Личные списки, настройки, токены и пути не включены.", "Brush.Ok");
+        }
+        catch (Exception ex) { Feedback("Не удалось сохранить профиль: " + ex.Message, "Brush.Danger"); }
+    }
+
+    private void BtnImport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _selected is null) return;
+        var engine = _host.Bypass.Engines.FirstOrDefault(x => x.Id.Equals(_selected.EngineId, StringComparison.OrdinalIgnoreCase));
+        if (engine is null) { Feedback("Ядро выбранной стратегии не найдено.", "Brush.Danger"); return; }
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Импортировать профиль сообщества", Filter = "Профиль Zapret Control (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", CheckFileExists = true, Multiselect = false };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            if (new FileInfo(dlg.FileName).Length > 170000) { Feedback("Файл больше 170 КБ — это не одиночный профиль.", "Brush.Danger"); return; }
+            string json = File.ReadAllText(dlg.FileName, Encoding.UTF8);
+            var check = StrategyShareService.Validate(json, engine, out var doc);
+            if (!check.Ok || doc is null) { _host.Log.Warn("СТРАТЕГИИ", "Импорт отклонён: " + check.Message); Feedback("Импорт отклонён: " + check.Message, "Brush.Danger"); return; }
+            string preview = doc.CommandArgs.Length > 900 ? doc.CommandArgs[..900] + "…" : doc.CommandArgs;
+            string msg = $"Импортировать неподписанный профиль сообщества?\n\nНазвание: {doc.Title}\nЯдро: {doc.EngineId} {doc.EngineVersion}\nПрофилей в команде: {doc.Profiles}\nМетки: {string.Join(", ", doc.Tags)}\n\nАргументы winws:\n{preview}\n\nКонтрольная сумма подтверждает только целостность файла, но не личность автора. Будет создан отдельный general (SHARED …).bat; существующие стратегии и личные списки не изменятся, профиль не запустится автоматически. Импортируйте только из источника, которому доверяете.";
+            if (MessageBox.Show(msg, "Профиль сообщества", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            var imported = StrategyShareService.Import(json, engine, out _, out string name);
+            if (!imported.Ok) { Feedback(imported.Message, "Brush.Danger"); return; }
+            _host.Log.Success("СТРАТЕГИИ", $"Импортирован общий профиль «{doc.Title}»: {name}. Автоматически не активирован.");
+            RefreshList(engine.Id + "|" + name);
+            Feedback(imported.Message, "Brush.Ok");
+        }
+        catch (Exception ex) { _host.Log.Error("СТРАТЕГИИ", "Ошибка импорта профиля: " + ex.Message); Feedback("Не удалось импортировать профиль: " + ex.Message, "Brush.Danger"); }
     }
 }
