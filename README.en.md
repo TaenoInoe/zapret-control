@@ -1,7 +1,7 @@
 # Zapret Control Panel
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control Panel 3.24.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control Panel 3.24.1 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control-panel/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -14,7 +14,7 @@ DPI-bypass engine**.
 
 ### Name and compatibility
 
-Before version **3.19.0** this project was called **Zapret Control**. It was renamed to **Zapret Control Panel** to avoid confusion with another independent project, `Capybarey/zapret-control`. Historical releases and their notes keep the old name; the former GitHub repository URL redirects to `TaenoInoe/zapret-control-panel`.
+Before version **3.19.0** this project was called **Zapret Control**. It was renamed to **Zapret Control Panel** to distinguish it from other independent projects with similar names. Historical releases and their notes keep the old name; the former GitHub repository URL redirects to `TaenoInoe/zapret-control-panel`.
 
 The new name is used by the window, logo, tray menu, installer, shortcuts and documentation. Some **technical names intentionally remain unchanged** so an in-place update from 3.18.0 or earlier keeps working and preserves data:
 
@@ -26,7 +26,7 @@ The new name is used by the window, logo, tray menu, installer, shortcuts and do
 
 These are compatibility identifiers, not an alternative public brand. The rename does not modify personal lists or engine files.
 
-## Features in 3.24.0
+## Features in 3.24.1
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and

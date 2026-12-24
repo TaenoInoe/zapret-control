@@ -45,7 +45,7 @@
                                     </Border>
                                     <StackPanel Margin="15,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Zapret Control Panel" FontFamily="{StaticResource Font.Display}" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
-                                        <TextBlock x:Name="CurrentVersionText" Text="Установлена версия 3.24.0" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="CurrentVersionText" Text="Установлена версия 3.24.1" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}">
@@ -62,31 +62,31 @@
                                 <ProgressBar x:Name="DownloadProgress" Style="{StaticResource ProgressThin}" Height="5" Minimum="0" Maximum="100" Value="0"/>
                                 <TextBlock x:Name="ProgressText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,6,0,0" Text="Подготовка…"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,17,0,0">
-                                <Button x:Name="BtnCheck" Style="{StaticResource Button.Secondary}" Height="41" Padding="15,0" Click="BtnCheck_Click">
+                <WrapPanel Orientation="Horizontal" Margin="0,13,0,0">
+                    <Button x:Name="BtnCheck" Style="{StaticResource Button.Secondary}" Height="41" Padding="15,0" Margin="0,4,8,0" Click="BtnCheck_Click">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Refresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="BtnCheckText" Text="Проверить обновления" Margin="8,0,0,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </StackPanel>
                 </Button>
-                <Button x:Name="BtnRollback" Style="{StaticResource Button.Ghost}" Height="41" Padding="12,0" Margin="6,0,0,0" Click="BtnRollback_Click" ToolTip="Проверить подписанные старые релизы (совместимость настроек 3.19+)">
+                    <Button x:Name="BtnRollback" Style="{StaticResource Button.Ghost}" Height="41" Padding="12,0" Margin="0,4,8,0" Click="BtnRollback_Click" ToolTip="Проверить подписанные старые релизы (совместимость настроек 3.19+)">
                     <TextBlock Text="Предыдущая версия" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                 </Button>
-                <Button x:Name="BtnInstall" Style="{StaticResource Button.Primary}" Height="41" Padding="17,0" Margin="8,0,0,0" Click="BtnInstall_Click" Visibility="Collapsed">
+                    <Button x:Name="BtnInstall" Style="{StaticResource Button.Primary}" Height="41" Padding="17,0" Margin="0,4,0,0" Click="BtnInstall_Click" Visibility="Collapsed">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="15" Height="15" Stretch="Uniform" Data="{StaticResource Icon.Download}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="BtnInstallText" Text="Скачать и установить" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                                     </StackPanel>
                                 </Button>
-                            </StackPanel>
-                            <TextBlock x:Name="UpdateFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                </WrapPanel>
+                <TextBlock x:Name="UpdateFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
                         </StackPanel>
                     </Border>
 
                     <Border x:Name="ReleaseCard" Style="{StaticResource Card}" Padding="23,18" Margin="0,14,0,0" Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Style="{StaticResource T.Eyebrow}" Foreground="{DynamicResource Brush.Accent}" Text="ЧТО НОВОГО"/>
-                            <TextBlock x:Name="ReleaseTitle" Style="{StaticResource T.H3}" FontSize="18" Margin="0,6,0,0" Text="Zapret Control Panel 3.24.0"/>
+                            <TextBlock x:Name="ReleaseTitle" Style="{StaticResource T.H3}" FontSize="18" Margin="0,6,0,0" Text="Zapret Control Panel 3.24.1"/>
                             <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,11,0,0">
                                 <FlowDocumentScrollViewer x:Name="ReleaseNotes" MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsToolBarVisible="False" IsSelectionEnabled="True" Background="Transparent" Padding="0" AutomationProperties.Name="Описание изменений релиза">
                                     <FlowDocumentScrollViewer.Document>
@@ -107,8 +107,8 @@
                             <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" LineHeight="19" Margin="0,10,0,0" TextWrapping="Wrap" Text="Подпись манифеста проверяется встроенным публичным ключом до скачивания. Размер и SHA-256 установщика сверяются с манифестом; неподходящий файл удаляется и не запускается. Приватный ключ подписи хранится только у автора релиза."/>
                             <TextBlock Style="{StaticResource T.Muted}" FontSize="12.2" LineHeight="19" Margin="0,8,0,0" TextWrapping="Wrap" Text="Обновление заменяет только программу в Program Files. Ваши списки, стратегии, настройки и журналы в %APPDATA%\Zapret не перезаписываются."/>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
+                </Border>
+            </StackPanel>
 
                 <!-- Public channel and optional custom token -->
                 <StackPanel Grid.Column="2">

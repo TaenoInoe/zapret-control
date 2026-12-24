@@ -129,7 +129,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <TextBlock Grid.Row="3" Text="Zapret Control Panel 3.24.0" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                <TextBlock Grid.Row="3" Text="Zapret Control Panel 3.24.1" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </Grid>
         </Border>
 
