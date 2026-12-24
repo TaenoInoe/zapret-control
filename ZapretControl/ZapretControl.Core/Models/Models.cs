@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 8;
+    public int SchemaVersion { get; set; } = 9;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -75,6 +75,9 @@ public sealed class AppSettings
     public List<NetworkProfile> NetworkProfiles { get; set; } = new();
     public string LastNetworkProfileResult { get; set; } = "";
     public DateTime? LastNetworkProfileUtc { get; set; }
+    /// <summary>Local connection-quality history. No telemetry: JSONL files stay in %APPDATA%\Zapret\control\history.</summary>
+    public bool QualityHistoryEnabled { get; set; } = true;
+    public int QualityHistoryIntervalMinutes { get; set; } = 5;
     public bool FirstRunCompleted { get; set; }
 }
 

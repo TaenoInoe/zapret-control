@@ -68,6 +68,12 @@
                             <TextBlock Text="Профили сети" Margin="12,0,0,0" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                         </StackPanel>
                     </RadioButton>
+                    <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" GroupName="Nav" Tag="history" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="18" Height="18" Stretch="Uniform" Data="{StaticResource Icon.Pulse}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            <TextBlock Text="История" Margin="12,0,0,0" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                        </StackPanel>
+                    </RadioButton>
                     <RadioButton x:Name="NavDns" Style="{StaticResource NavItem}" GroupName="Nav" Tag="dns" Checked="Nav_Checked">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="18" Height="18" Stretch="Uniform" Data="{StaticResource Icon.Dns}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
@@ -123,7 +129,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
-                <TextBlock Grid.Row="3" Text="Zapret Control 3.13.0" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                <TextBlock Grid.Row="3" Text="Zapret Control 3.14.0" FontSize="10.5" Foreground="{StaticResource Brush.Dim}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </Grid>
         </Border>
 

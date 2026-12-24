@@ -231,6 +231,8 @@ public sealed class BackupService
         dst.LastWatchdogCheckUtc = src.LastWatchdogCheckUtc; dst.LastWatchdogResult = src.LastWatchdogResult;
         dst.TgProxyWatchdogEnabled = src.TgProxyWatchdogEnabled;
         dst.NetworkProfilesEnabled = src.NetworkProfilesEnabled;
+        dst.QualityHistoryEnabled = src.QualityHistoryEnabled;
+        dst.QualityHistoryIntervalMinutes = Math.Clamp(src.QualityHistoryIntervalMinutes, 1, 60);
         dst.NetworkProfiles = (src.NetworkProfiles ?? new()).Select(p => new NetworkProfile
         {
             Id = p.Id, Name = p.Name, NetworkKey = p.NetworkKey, NetworkLabel = p.NetworkLabel, AdapterLabel = p.AdapterLabel,

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase)
     {
         ["overview"] = "ОБЗОР", ["strategies"] = "СТРАТЕГИИ", ["autotune"] = "АВТОПОДБОР",
-        ["lists"] = "СПИСКИ САЙТОВ", ["telegram"] = "TELEGRAM-ПРОКСИ", ["networks"] = "СЕТЕВЫЕ ПРОФИЛИ", ["dns"] = "DNS И СЕТЬ", ["journal"] = "ЖУРНАЛ", ["updates"] = "ОБНОВЛЕНИЯ", ["diagnostics"] = "ДИАГНОСТИКА",
+        ["lists"] = "СПИСКИ САЙТОВ", ["telegram"] = "TELEGRAM-ПРОКСИ", ["networks"] = "СЕТЕВЫЕ ПРОФИЛИ", ["history"] = "ИСТОРИЯ СОЕДИНЕНИЯ", ["dns"] = "DNS И СЕТЬ", ["journal"] = "ЖУРНАЛ", ["updates"] = "ОБНОВЛЕНИЯ", ["diagnostics"] = "ДИАГНОСТИКА",
         ["settings"] = "НАСТРОЙКИ", ["about"] = "О ПРИЛОЖЕНИИ",
     };
     private readonly OverviewView _overview;
@@ -68,6 +68,9 @@ public partial class MainWindow : Window
     private string _networkHandledKey = "";
     private bool _networkProfilesWasEnabled;
     private NetworkProfilesView? _networkProfiles;
+    private HistoryView? _history;
+    private bool _historySampleBusy;
+    private DateTime _nextHistorySampleUtc = DateTime.MinValue;
 
     public MainWindow(AppHost host, string[] args)
     {
@@ -86,14 +89,17 @@ public partial class MainWindow : Window
         var updates = new UpdatesView(host);
         var diagnostics = new DiagnosticsView(host);
         _networkProfiles = new NetworkProfilesView(host);
+        _history = new HistoryView(host);
         _settings = new SettingsView(host);
         var about = new AboutView(host);
         _pages["overview"] = _overview; _pages["strategies"] = strategies; _pages["lists"] = lists; _pages["autotune"] = _autotune;
         _pages["dns"] = _dns; _pages["journal"] = journal; _pages["telegram"] = telegram; _pages["updates"] = updates; _pages["diagnostics"] = diagnostics; _pages["settings"] = _settings; _pages["about"] = about;
         _pages["networks"] = _networkProfiles;
+        _pages["history"] = _history;
         _nav["overview"] = NavOverview; _nav["strategies"] = NavStrategies; _nav["lists"] = NavLists; _nav["autotune"] = NavAutotune;
         _nav["dns"] = NavDns; _nav["journal"] = NavJournal; _nav["telegram"] = NavTelegram; _nav["updates"] = NavUpdates; _nav["diagnostics"] = NavDiagnostics; _nav["settings"] = NavSettings; _nav["about"] = NavAbout;
         _nav["networks"] = NavNetworks;
+        _nav["history"] = NavHistory;
         _networkProfiles.ApplyRequested += (profile, context) => { _ = ApplyNetworkProfileAsync(profile, context, manual: true); };
         _networkProfiles.ProfilesChanged += () => { _networkHandledKey = ""; _networkProbeDirty = true; _lastNetworkProbeUtc = DateTime.MinValue; };
         _overview.AutotuneRequested += () => Navigate("autotune");
@@ -126,6 +132,7 @@ public partial class MainWindow : Window
 
     private void OnBypassStateChanged()
     {
+        _nextHistorySampleUtc = DateTime.MinValue;
         if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(() => UpdateShell()));
     }
 
@@ -200,12 +207,14 @@ public partial class MainWindow : Window
         _ = CheckPauseTimerAsync();
         _ = CheckTgProxyWatchdogAsync();
         _ = CheckNetworkProfilesAsync();
+        _ = MaybeSampleConnectionQualityAsync();
         var st = _host.Bypass.GetStatus();
         UpdateShell(st);
         if (_pages[_currentPage] is OverviewView ov) ov.ApplyStatus(st);
         else if (_pages[_currentPage] is SettingsView sv) sv.UpdateLiveStatus();
         else if (_pages[_currentPage] is TelegramProxyView tv) tv.RefreshStatus();
         else if (_pages[_currentPage] is NetworkProfilesView nv) nv.RefreshLive();
+        else if (_pages[_currentPage] is HistoryView hv) hv.RefreshLive();
         ConfigureWatchdog();
     }
 
@@ -225,6 +234,7 @@ public partial class MainWindow : Window
             {
                 BottomMessage.Text = "Пауза завершена · обход снова работает";
                 BottomDot.Fill = Res("Brush.Ok");
+                _host.History.AddEvent("pause", "Таймер паузы завершён — обход автоматически возобновлён.");
                 _ = _overview.RefreshAfterResumeAsync();
                 try { _tray?.ShowBalloonTip(6000, "Пауза обхода завершена", "Таймер истёк — обход снова запущен автоматически.", Forms.ToolTipIcon.Info); } catch { }
             }
@@ -310,6 +320,7 @@ public partial class MainWindow : Window
                 settings.LastTgProxyWatchdogResult = $"Восстановлен автоматически ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts})";
                 _host.Store.Save(settings);
                 _host.Log.Success("TELEGRAM", $"Сторож Telegram-прокси: автоматически перезапущен · {restored.Endpoint} · PID {string.Join(",", restored.ProcessIds)}.");
+                _host.History.AddEvent("telegram", "Сторож автоматически перезапустил Telegram-прокси после сбоя.");
                 try { _tray?.ShowBalloonTip(6000, "Telegram-прокси восстановлен", $"Прокси неожиданно остановился и был автоматически перезапущен сторожем ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts}).", Forms.ToolTipIcon.Info); } catch { }
             }
             else
@@ -343,7 +354,40 @@ public partial class MainWindow : Window
         _host.Store.Save(settings);
         _tgWatchdogUnhealthySinceUtc = null;
         _host.Log.Info(logTag, logMessage);
+        _host.History.AddEvent("telegram", notice);
         try { _tray?.ShowBalloonTip(7000, "Сторож Telegram-прокси", notice, Forms.ToolTipIcon.Warning); } catch { }
+    }
+
+    /// <summary>Periodic local-only connection quality samples. Runs while the GUI/tray is alive and bypass is not busy;
+    /// writes a compact latency/availability row attributed to the active strategy. No data leaves this PC.</summary>
+    private async Task MaybeSampleConnectionQualityAsync()
+    {
+        if (_historySampleBusy || _exiting || _captureMode || !_initialized) return;
+        var settings = _host.Bypass.Settings;
+        if (!settings.QualityHistoryEnabled) return;
+        var now = DateTime.UtcNow;
+        if (now < _nextHistorySampleUtc) return;
+        if (_autotune.IsRunning || _pauseResumeBusy || _tgProxyWatchdogBusy || _networkProfileApplyBusy || _host.Bypass.Gate.CurrentCount == 0) return;
+        int interval = Math.Clamp(settings.QualityHistoryIntervalMinutes, 1, 60);
+        _nextHistorySampleUtc = now.AddMinutes(interval);
+        var targets = settings.Targets.Where(t => t.IsEnabled).ToList();
+        if (targets.Count == 0) return;
+        _historySampleBusy = true;
+        try
+        {
+            var status = _host.Bypass.GetStatus();
+            var report = await _host.Diagnostics.RunAsync(targets, 4000);
+            if (_exiting || report.Outcomes.Count == 0) return;
+            var sample = new QualitySample
+            {
+                TimestampUtc = DateTime.UtcNow, BypassRunning = status.Running, EngineId = settings.ActiveEngineId, Strategy = settings.ActiveStrategy,
+                NetworkLabel = _networkContext?.Label ?? "", Reachable = report.Outcomes.Count(o => o.Ok), Total = report.Outcomes.Count,
+                Score = report.Score, MaxScore = report.MaxScore, LatencyMs = Math.Round(report.LatencyMs, 1),
+            };
+            _host.History.AddSample(sample);
+        }
+        catch (Exception ex) { _host.Log.Warn("ИСТОРИЯ", "Ошибка фонового замера качества: " + ex.Message); }
+        finally { _historySampleBusy = false; }
     }
 
     private void OnNetworkAddressChanged(object? sender, EventArgs e) => _networkProbeDirty = true;
@@ -469,6 +513,7 @@ public partial class MainWindow : Window
             _host.Store.Save(settings);
             if (allOk) _host.Log.Success("СЕТЬ", $"Профиль «{profile.Name}» применён: {summary}.");
             else _host.Log.Warn("СЕТЬ", $"Профиль «{profile.Name}» применён с замечаниями: {summary}.");
+            _host.History.AddEvent("network", $"Профиль «{profile.Name}» для «{context.Label}»: {summary}.");
             if (manual) _networkProfiles?.ShowMessage(summary, allOk);
             try { if (!manual) _tray?.ShowBalloonTip(6500, allOk ? "Профиль сети применён" : "Профиль сети применён частично", $"«{context.Label}» → {profile.Name}: {summary}", allOk ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
         }
@@ -1059,6 +1104,7 @@ public partial class MainWindow : Window
                 JournalView jv => jv.OnShownAsync(),
                 TelegramProxyView tgv => tgv.OnShownAsync(),
                 NetworkProfilesView nv => nv.OnShownAsync(),
+                HistoryView hv => hv.OnShownAsync(),
                 UpdatesView uv => uv.OnShownAsync(),
                 DiagnosticsView dgv => dgv.OnShownAsync(),
                 SettingsView setv => setv.OnShownAsync(),

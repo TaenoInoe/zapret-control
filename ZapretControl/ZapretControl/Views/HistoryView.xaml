@@ -1,0 +1,86 @@
+<UserControl x:Class="ZapretControl.Views.HistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="780">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="34,28,34,28">
+            <TextBlock Style="{StaticResource T.Eyebrow}" Text="НАБЛЮДЕНИЕ"/>
+            <TextBlock Style="{StaticResource T.H1}" Text="История соединения" Margin="0,5,0,0"/>
+            <TextBlock Style="{StaticResource T.Subtitle}" Text="Локальные графики доступности и задержки по стратегиям. Данные остаются на этом ПК." Margin="0,5,0,0"/>
+
+            <Border Style="{StaticResource Card}" Padding="20,17" Margin="0,18,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Margin="0,0,26,0"><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.5" Text="ЗАМЕРОВ"/><TextBlock x:Name="SamplesCountText" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" Text="0"/></StackPanel>
+                        <StackPanel Margin="0,0,26,0"><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.5" Text="СРЕДНЯЯ ДОСТУПНОСТЬ"/><TextBlock x:Name="AvailabilityAvgText" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Brush.Ok}" Text="—"/></StackPanel>
+                        <StackPanel Margin="0,0,26,0"><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.5" Text="СРЕДНЯЯ ЗАДЕРЖКА"/><TextBlock x:Name="LatencyAvgText" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}" Text="—"/></StackPanel>
+                        <StackPanel><TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.5" Text="ПОСЛЕДНИЙ ЗАМЕР"/><TextBlock x:Name="LastSampleText" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSoft}" Text="—"/></StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Tag="24" Click="Range_Click" IsEnabled="False" x:Name="Range24"><TextBlock Text="24 часа" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                        <Button Style="{StaticResource Button.Secondary}" Height="30" Padding="9,0" Tag="168" Click="Range_Click" x:Name="Range7"><TextBlock Text="7 дней" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                        <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Tag="720" Click="Range_Click" x:Name="Range30"><TextBlock Text="30 дней" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                        <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="4,0,0,0" Click="BtnRefresh_Click" ToolTip="Перечитать локальную историю" AutomationProperties.Name="Обновить историю"><TextBlock Text="Обновить" FontSize="11.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.45*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource Card}" Padding="20,17">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Доступность и задержка"/>
+                            <TextBlock x:Name="ChartHintText" Style="{StaticResource T.Muted}" FontSize="11.3" Margin="0,4,0,9" TextWrapping="Wrap" Text="Столбики — взвешенная доступность проверенных целей (чем выше, тем лучше). Линия — средняя задержка успешных ответов. Наведите на столбик для подробностей."/>
+                            <Grid Height="230">
+                                <Canvas x:Name="HistoryCanvas" Background="{StaticResource Brush.SurfaceDeep}" ClipToBounds="True" SizeChanged="HistoryCanvas_SizeChanged" MouseMove="HistoryCanvas_MouseMove" MouseLeave="HistoryCanvas_MouseLeave"/>
+                            </Grid>
+                            <TextBlock x:Name="HistoryEmptyText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Text="История пока пуста. Первый замер появится вскоре после запуска обхода; затем приложение записывает его каждые несколько минут, пока открыто или находится в трее."/>
+                            <TextBlock x:Name="ChartTooltipText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,7,0,0" TextWrapping="Wrap" Text=""/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="20,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Сравнение стратегий"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,4,0,9" TextWrapping="Wrap" Text="Сводка по замерам за выбранный период. Задержка считается только по успешным проверкам при работающем обходе."/>
+                            <ItemsControl x:Name="StrategyList">
+                                <ItemsControl.ItemTemplate><DataTemplate><Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Strategy}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding SamplesText}" Style="{StaticResource T.Muted}" FontSize="10.8" Margin="0,2,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding Availability}" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{Binding AvailabilityBrush}" VerticalAlignment="Center" Margin="10,0,14,0"/><TextBlock Grid.Column="2" Text="{Binding Latency}" FontFamily="{StaticResource Font.Mono}" FontSize="12.5" Foreground="{DynamicResource Brush.Accent}" VerticalAlignment="Center" MinWidth="65" TextAlignment="Right"/></Grid></Border></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="StrategiesEmptyText" Style="{StaticResource T.Muted}" FontSize="12" Text="Пока нет данных для сравнения."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}" Padding="20,17">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="Локальная запись"/>
+                            <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Margin="0,0,10,0"><TextBlock Text="Вести историю качества" FontSize="13" FontWeight="SemiBold"/><TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Периодически проверять включённые цели и сохранять только время, стратегию, доступность и задержку. Без облака, аккаунта и телеметрии."/></StackPanel><CheckBox x:Name="HistoryToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="HistoryToggle_Changed" Unchecked="HistoryToggle_Changed"/></Grid>
+                            <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="8.8" Text="ИНТЕРВАЛ ЗАМЕРОВ" Margin="1,13,0,5"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource Button.Ghost}" Height="28" Padding="8,0" Tag="1" Click="Interval_Click"><TextBlock Text="1 мин" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                                <Button Style="{StaticResource Button.Ghost}" Height="28" Padding="8,0" Tag="5" Click="Interval_Click"><TextBlock Text="5 мин" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                                <Button Style="{StaticResource Button.Ghost}" Height="28" Padding="8,0" Tag="15" Click="Interval_Click"><TextBlock Text="15 мин" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                                <Button Style="{StaticResource Button.Ghost}" Height="28" Padding="8,0" Tag="30" Click="Interval_Click"><TextBlock Text="30 мин" FontSize="11.2" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                            </StackPanel>
+                            <TextBlock x:Name="IntervalText" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,8,0,0" TextWrapping="Wrap" Text="Сейчас: каждые 5 минут, пока приложение открыто или в трее."/>
+                            <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,13,0,11"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.3" LineHeight="17" TextWrapping="Wrap" Text="Хранятся последние 90 дней, но не более 5000 замеров и 1000 событий. Файлы лежат в %APPDATA%\Zapret\control\history. Очистка удаляет их безвозвратно и не меняет обход."/>
+                            <Button x:Name="BtnClear" Style="{StaticResource Button.DangerOutlined}" Height="34" HorizontalAlignment="Left" Padding="12,0" Margin="0,11,0,0" Click="BtnClear_Click"><TextBlock Text="Очистить историю" FontSize="11.8" FontWeight="SemiBold" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Button>
+                            <TextBlock x:Name="HistoryFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" Margin="1,9,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="20,17" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource T.H3}" Text="События автоматики"/>
+                            <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,4,0,8" TextWrapping="Wrap" Text="Автоперезапуск Telegram-прокси, автовозобновление после паузы и применение сетевого профиля."/>
+                            <ItemsControl x:Name="EventsList"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="0,0,0,1" Padding="0,7"><StackPanel><TextBlock Text="{Binding When}" FontFamily="{StaticResource Font.Mono}" FontSize="10.3" Foreground="{Binding KindBrush}"/><TextBlock Text="{Binding Text}" FontSize="11.6" Foreground="{StaticResource Brush.TextSoft}" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            <TextBlock x:Name="EventsEmptyText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,4,0,2" TextWrapping="Wrap" Text="Событий автоматики пока нет."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

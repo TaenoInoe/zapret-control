@@ -4,7 +4,7 @@ namespace ZapretControl;
 public sealed class AppHost
 {
     public const string AppName = "Zapret Control";
-    public const string AppVersion = "3.13.0";
+    public const string AppVersion = "3.14.0";
     public AppPaths Paths { get; }
     public LogService Log { get; }
     public EngineProvisioner Provisioner { get; }
@@ -22,6 +22,7 @@ public sealed class AppHost
     public SelfUpdateService SelfUpdates { get; }
     public TgWsProxyService TgWsProxy { get; }
     public NetworkContextService NetworkContext { get; }
+    public ConnectionHistoryService History { get; }
     public SupportReportService SupportReport { get; }
     public BackupService Backups { get; }
     public string StartupWarning { get; private set; } = "";
@@ -50,6 +51,7 @@ public sealed class AppHost
         SelfUpdates = new SelfUpdateService(Paths, Log);
         TgWsProxy = new TgWsProxyService(Paths, Log);
         NetworkContext = new NetworkContextService(Log);
+        History = new ConnectionHistoryService(Paths, Log);
         try { TgWsProxy.EnsureInstalled(); }
         catch (Exception ex) { Log.Error("TELEGRAM", "Не удалось подготовить встроенный tg-ws-proxy: " + ex.Message); }
         SupportReport = new SupportReportService(Paths, Log, Bypass, Dns, Diagnostics, KernelOptions, AppVersion, TgWsProxy);

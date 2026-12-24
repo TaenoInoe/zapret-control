@@ -498,7 +498,7 @@ switch (mode)
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 8, "new settings normalize watchdog interval and threshold");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 9, "new settings normalize watchdog interval and threshold");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);
@@ -646,6 +646,32 @@ switch (mode)
             BackupService.ApplySettings(restoreTarget, profileBackup);
             Check(restoreTarget.NetworkProfilesEnabled && restoreTarget.NetworkProfiles.Count == 1 && restoreTarget.NetworkProfiles[0].Name == "Дом" && restoreTarget.NetworkProfiles[0].DnsMode == "automatic" && restoreTarget.NetworkProfiles[0].TelegramMode == "stop" && restoreTarget.NetworkProfiles[0].LastResult == "" && !ReferenceEquals(restoreTarget.NetworkProfiles[0], profileBackup.NetworkProfiles[0]), "backup restores network profile definitions as private copies without old apply results");
             restoreTarget.NetworkProfiles[0].Name = "Изменено"; Check(profileBackup.NetworkProfiles[0].Name == "Дом", "restored network profiles do not alias backup objects");
+
+            // 6f. Local quality history: strategy summaries and JSONL persistence/clear in an isolated temp directory.
+            var historyT0 = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc);
+            var histSamples = new[]
+            {
+                new QualitySample { TimestampUtc = historyT0, BypassRunning = true, Strategy = "a.bat", Reachable = 9, Total = 9, Score = 9, MaxScore = 9, LatencyMs = 100 },
+                new QualitySample { TimestampUtc = historyT0.AddMinutes(5), BypassRunning = true, Strategy = "a.bat", Reachable = 7, Total = 9, Score = 6, MaxScore = 9, LatencyMs = 200 },
+                new QualitySample { TimestampUtc = historyT0.AddMinutes(10), BypassRunning = false, Strategy = "b.bat", Reachable = 2, Total = 9, Score = 2, MaxScore = 9, LatencyMs = 50 },
+            };
+            var histSummary = ConnectionHistoryService.SummarizeByStrategy(histSamples);
+            var sumA = histSummary.Single(x => x.Strategy == "a.bat"); var sumB = histSummary.Single(x => x.Strategy == "b.bat");
+            Check(histSummary.Count == 2 && sumA.Samples == 2 && Math.Abs(sumA.AverageAvailabilityPercent - (100 + 66.6666667) / 2) < 0.01 && sumA.AverageLatencyMs == 150, "history strategy summary computes availability and latency only for successful running samples");
+            Check(sumB.Samples == 1 && sumB.AverageLatencyMs == 0 && Math.Abs(sumB.AverageAvailabilityPercent - 22.2222222) < 0.01, "history excludes stopped-bypass latency from strategy comparison while retaining availability");
+            string histRoot = Path.Combine(Path.GetTempPath(), "zc-history-test-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var histPaths = new AppPaths(histRoot); histPaths.EnsureDirectories(); var hist = new ConnectionHistoryService(histPaths, new LogService(histPaths.LogsDir));
+                foreach (var sample in histSamples) hist.AddSample(sample);
+                hist.AddEvent("telegram", "test recovery");
+                var loaded = hist.LoadSamples(historyT0.AddMinutes(4));
+                Check(loaded.Count == 2 && loaded[0].Strategy == "a.bat" && hist.LoadSamples().Count == 3, "history persists JSONL samples and filters by UTC time");
+                Check(hist.LoadEvents().Count == 1 && hist.LoadEvents()[0].Text == "test recovery" && File.Exists(hist.EventsPath) && hist.SamplesPath.StartsWith(histPaths.ControlDir, StringComparison.OrdinalIgnoreCase), "history persists automation events locally under control/history");
+                hist.Clear();
+                Check(hist.LoadSamples().Count == 0 && hist.LoadEvents().Count == 0 && !File.Exists(hist.SamplesPath) && !File.Exists(hist.EventsPath), "clearing history removes stored samples and events");
+            }
+            finally { try { if (Directory.Exists(histRoot)) Directory.Delete(histRoot, true); } catch { } }
 
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");
