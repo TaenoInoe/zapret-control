@@ -496,7 +496,7 @@ Conflict detection checks for running processes of known DPI crawlers (GoodbyeDP
 - The application does not collect telemetry. Only requests for accessibility diagnostics, auto-selection checks, and a request for the latest release on GitHub using a button are sent to the network.
 
 ## Version
-**Zapret Control Panel 3.24.1** installed. Help is built into the application and works without the Internet.
+**Zapret Control Panel 3.24.2** installed. Help is built into the application and works without the Internet.
 
 © 2026 Taeno · Zapret Control Panel. DeepSeek is listed separately as an AI development assistant and is not the copyright holder.
 """

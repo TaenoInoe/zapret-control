@@ -14,6 +14,8 @@ public partial class HistoryView : UserControl
     private bool _ready;
     private DateTime _lastRefreshUtc = DateTime.MinValue;
     private List<QualitySample> _visible = new();
+    private List<EventRow> _allEvents = new();
+    private bool _eventsExpanded;
     private readonly List<(double Center, DateTime Utc, int Count, double Avail, double Latency)> _bars = new();
 
     public HistoryView(AppHost host)
@@ -27,7 +29,7 @@ public partial class HistoryView : UserControl
     }
 
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
-    public async Task OnShownAsync() { await Task.Yield(); Refresh(); }
+    public async Task OnShownAsync() { await Task.Yield(); _eventsExpanded = false; Refresh(); }
 
     public void RefreshLive()
     {
@@ -66,9 +68,25 @@ public partial class HistoryView : UserControl
             When = e.TimestampUtc.ToLocalTime().ToString("dd.MM HH:mm:ss") + " · " + e.Kind, Text = e.Text,
             KindBrush = Res(e.Kind == "telegram" ? "Brush.Warn" : e.Kind == "network" ? "Brush.Accent" : "Brush.Ok"),
         }).ToList();
-        EventsList.ItemsSource = events; EventsEmptyText.Visibility = events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _allEvents = events;
+        ApplyEventsVisibility();
         HistoryEmptyText.Visibility = _visible.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         DrawChart();
+    }
+
+    private void ApplyEventsVisibility()
+    {
+        EventsList.ItemsSource = _eventsExpanded ? _allEvents : _allEvents.Take(2).ToList();
+        EventsEmptyText.Visibility = _allEvents.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BtnEventsToggle.Visibility = _allEvents.Count > 2 ? Visibility.Visible : Visibility.Collapsed;
+        BtnEventsToggleText.Text = Localizer.T(_eventsExpanded ? "events.collapse" : "events.showAll", _allEvents.Count);
+        BtnEventsToggle.ToolTip = Localizer.T(_eventsExpanded ? "events.collapseTip" : "events.showTip");
+    }
+
+    private void BtnEventsToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _eventsExpanded = !_eventsExpanded;
+        ApplyEventsVisibility();
     }
 
     private void DrawChart()

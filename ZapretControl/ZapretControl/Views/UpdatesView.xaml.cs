@@ -14,6 +14,7 @@ public partial class UpdatesView : UserControl
     private bool _busy;
     private bool _autoTried;
     private AppUpdateInfo? _info;
+    private CancellationTokenSource? _downloadCts;
 
     public UpdatesView(AppHost host)
     {
@@ -79,6 +80,7 @@ public partial class UpdatesView : UserControl
         BtnClearToken.IsEnabled = !busy;
         BtnInstall.IsEnabled = !busy && (_info?.HasUpdate == true || _info?.IsRollback == true);
         BtnRollback.IsEnabled = !busy;
+        BtnCancel.IsEnabled = _downloadCts is not null && !_downloadCts.IsCancellationRequested;
         RepoBox.IsEnabled = !busy;
         TokenBox.IsEnabled = !busy;
         AutoCheckToggle.IsEnabled = !busy;
@@ -316,9 +318,14 @@ public partial class UpdatesView : UserControl
     private async void BtnInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_busy || _info is null || (!_info.HasUpdate && !_info.IsRollback)) return;
+        var cts = new CancellationTokenSource();
+        _downloadCts = cts;
         string token = _host.Secrets.LoadToken();
         SetBusy(true);
         BtnInstall.IsEnabled = false;
+        BtnCancelText.Text = "Отменить загрузку";
+        BtnCancel.Visibility = Visibility.Visible;
+        BtnCancel.IsEnabled = true;
         UpdateFeedback.Visibility = Visibility.Collapsed;
         ReleaseCard.Visibility = Visibility.Collapsed;
         StatusTitle.Text = $"Скачиваю Zapret Control Panel {_info.LatestVersion}…";
@@ -336,26 +343,41 @@ public partial class UpdatesView : UserControl
                 DownloadProgress.Value = p * 100;
                 ProgressText.Text = p >= 1 ? "Загрузка завершена · проверяю SHA-256…" : $"Скачано {p * 100:0}% из {_info.InstallerSize / 1048576.0:0.0} МБ";
             });
-            string path = await _host.SelfUpdates.DownloadInstallerAsync(_info, token, progress);
+            var info = _info;
+            string path = await _host.SelfUpdates.DownloadInstallerAsync(info, token, progress, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
             DownloadProgress.Value = 100;
             ProgressText.Text = "SHA-256 совпадает с подписанным манифестом.";
             StatusTitle.Text = "Установщик проверен";
             StatusTitle.Foreground = Res("Brush.Ok");
-            StatusMessage.Text = $"Файл {_info.AssetName} прошёл проверку целостности. Запускаю тихую установку и перезапуск приложения.";
+            StatusMessage.Text = $"Файл {info.AssetName} прошёл проверку целостности. Запускаю тихую установку и перезапуск приложения.";
             StatusMessage.Foreground = Res("Brush.TextSoft");
             ShowFeedback("Приложение закроется на время установки и откроется уже в новой версии. Обход продолжит работать как служба Windows.", "Brush.Ok");
-            await Task.Delay(700);
+            await Task.Delay(700, cts.Token);
+            BtnCancel.Visibility = Visibility.Collapsed;
             var launched = _host.SelfUpdates.LaunchInstallerAndRestart(path);
             if (!launched.Ok)
             {
                 ShowFeedback(launched.Message, "Brush.Danger");
                 StatusTitle.Text = "Не удалось запустить установщик";
                 StatusTitle.Foreground = Res("Brush.Danger");
-                BtnInstallText.Text = "Скачать и установить";
+                BtnInstallText.Text = InstallButtonLabel();
                 SetBusy(false);
                 return;
             }
             if (Window.GetWindow(this) is MainWindow mw) await mw.ExitForUpdateAsync();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            StatusTitle.Text = "Загрузка отменена";
+            StatusTitle.Foreground = Res("Brush.Warn");
+            StatusMessage.Text = "Скачивание прервано пользователем. Установщик не запущен; недокачанный временный файл удалён. Полностью проверенный файл мог остаться в локальном кэше.";
+            StatusMessage.Foreground = Res("Brush.TextSoft");
+            ProgressPanel.Visibility = Visibility.Collapsed;
+            ReleaseCard.Visibility = Visibility.Visible;
+            BtnInstallText.Text = InstallButtonLabel();
+            ShowFeedback("Отмена выполнена. Можно снова нажать кнопку установки или закрыть раздел.", "Brush.Muted");
+            _host.Log.Info("ОБНОВЛЕНИЯ", $"Загрузка {(_info?.LatestVersion ?? "")} отменена пользователем; установщик не запускался.");
         }
         catch (Exception ex)
         {
@@ -366,9 +388,31 @@ public partial class UpdatesView : UserControl
             ShowFeedback("Проверка не пройдена — установщик не запущен. Можно повторить загрузку.", "Brush.Danger");
             ProgressPanel.Visibility = Visibility.Collapsed;
             ReleaseCard.Visibility = Visibility.Visible;
-            BtnInstallText.Text = $"Скачать и установить · {_info.InstallerSize / 1048576.0:0.0} МБ";
+            BtnInstallText.Text = InstallButtonLabel();
             _host.Log.Error("ОБНОВЛЕНИЯ", "Ошибка загрузки обновления: " + ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_downloadCts, cts)) _downloadCts = null;
+            cts.Dispose();
+            BtnCancel.Visibility = Visibility.Collapsed;
+            BtnCancelText.Text = "Отменить загрузку";
             SetBusy(false);
         }
+    }
+
+    private string InstallButtonLabel() => _info?.IsRollback == true
+        ? $"Установить {_info.LatestVersion} · {_info.InstallerSize / 1048576.0:0.0} МБ"
+        : $"Скачать и установить · {(_info?.InstallerSize ?? 0) / 1048576.0:0.0} МБ";
+
+    private void BtnCancel_Click(object sender, RoutedEventArgs e)
+    {
+        if (_downloadCts is null || _downloadCts.IsCancellationRequested) return;
+        _downloadCts.Cancel();
+        BtnCancel.IsEnabled = false;
+        BtnCancelText.Text = "Отменяю…";
+        ProgressText.Text = "Отменяю загрузку и удаляю временный файл…";
+        StatusTitle.Text = "Отмена загрузки…";
+        StatusTitle.Foreground = Res("Brush.Warn");
     }
 }

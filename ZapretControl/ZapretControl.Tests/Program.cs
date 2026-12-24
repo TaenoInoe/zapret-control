@@ -334,6 +334,10 @@ switch (mode)
             var noRollback = await svc.CheckAsync("trusted/private-repo", "good-token", false, "9.9.0", default, rollback: true);
             var noRollbackOlder = await svc.CheckAsync("trusted/private-repo", "good-token", false, "3.18.0", default, rollback: true);
             Check(!noRollback.Ok && !noRollbackOlder.Ok && noRollback.Message.Contains("Не найден"), "rollback fails closed when no older compatible release exists or current version predates schema 3.19");
+            var cancelledDownloadInfo = new AppUpdateInfo { Ok = true, HasUpdate = true, LatestVersion = "9.8.0-cancel", AssetApiUrl = info.AssetApiUrl, AssetName = info.AssetName, InstallerSize = info.InstallerSize, Sha256 = info.Sha256 };
+            using var cancelledDownload = new CancellationTokenSource(); cancelledDownload.Cancel();
+            bool downloadCancelled = false; try { await svc.DownloadInstallerAsync(cancelledDownloadInfo, "good-token", null, cancelledDownload.Token); } catch (OperationCanceledException) { downloadCancelled = true; }
+            Check(downloadCancelled && !File.Exists(Path.Combine(svc.UpdatesDir, "9.8.0-cancel", info.AssetName)) && !File.Exists(Path.Combine(svc.UpdatesDir, "9.8.0-cancel", info.AssetName + ".download")), "installer download honors a cancelled token and leaves no partial file");
             var badToken = await svc.CheckAsync("trusted/private-repo", "wrong-token", false, "3.4.0");
             Check(!badToken.Ok && badToken.Message.Contains("401"), "wrong GitHub token reported clearly");
             Check(!(await svc.CheckAsync("bad repo!", "good-token", false, "3.4.0")).Ok, "invalid repo slug rejected before network");

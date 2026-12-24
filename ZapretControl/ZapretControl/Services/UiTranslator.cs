@@ -61,6 +61,11 @@ public static class UiTranslator
         ["Проверяю только стабильные релизы старше установленной версии и не ниже 3.19.0 — их схема настроек совместима с текущей."]="Checking only stable releases older than the installed version and not below 3.19.0, whose settings schema is compatible with the current one.",
         ["Это опубликованный ранее стабильный релиз. Его манифест проверен встроенным ключом; перед запуском установщик дополнительно сверяется по размеру и SHA-256."]="This is a previously published stable release. Its manifest was verified with the built-in key; the installer is also checked by size and SHA-256 before launch.",
         ["Проверить подписанные старые релизы (совместимость настроек 3.19+)"]="Check older signed releases (settings compatibility 3.19+)",
+        ["Отменить загрузку"]="Cancel download", ["Отменяю…"]="Cancelling…", ["Отмена загрузки…"]="Cancelling download…", ["Загрузка отменена"]="Download cancelled",
+        ["Отменяю загрузку и удаляю временный файл…"]="Cancelling the download and removing the temporary file…",
+        ["Скачивание прервано пользователем. Установщик не запущен; недокачанный временный файл удалён. Полностью проверенный файл мог остаться в локальном кэше."]="Download cancelled by the user. The installer was not launched; the partial temporary file was removed. A fully verified file may remain in the local cache.",
+        ["Отмена выполнена. Можно снова нажать кнопку установки или закрыть раздел."]="Cancelled. You can press Install again or close this page.",
+        ["Прервать загрузку и не запускать установщик"]="Abort the download without launching the installer",
     };
     private static readonly Dictionary<string, string> ManualTemplates = new(StringComparer.Ordinal)
     {

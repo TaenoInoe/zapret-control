@@ -76,6 +76,9 @@
                             <TextBlock Style="{StaticResource T.H3}" Text="События автоматики"/>
                             <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,4,0,8" TextWrapping="Wrap" Text="Автоперезапуск Telegram-прокси, автовозобновление после паузы и применение сетевого профиля."/>
                             <ItemsControl x:Name="EventsList"><ItemsControl.ItemTemplate><DataTemplate><Border BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="0,0,0,1" Padding="0,7"><StackPanel><TextBlock Text="{Binding When}" FontFamily="{StaticResource Font.Mono}" FontSize="10.3" Foreground="{Binding KindBrush}"/><TextBlock Text="{Binding Text}" FontSize="11.6" Foreground="{StaticResource Brush.TextSoft}" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel></Border></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            <Button x:Name="BtnEventsToggle" Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Margin="0,3,0,0" HorizontalAlignment="Left" Click="BtnEventsToggle_Click" Visibility="Collapsed">
+                                <TextBlock x:Name="BtnEventsToggleText" Text="Показать все" FontSize="11.3" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            </Button>
                             <TextBlock x:Name="EventsEmptyText" Style="{StaticResource T.Muted}" FontSize="12" Margin="0,4,0,2" TextWrapping="Wrap" Text="Событий автоматики пока нет."/>
                         </StackPanel>
                     </Border>
