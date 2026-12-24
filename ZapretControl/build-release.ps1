@@ -19,7 +19,7 @@ $testsProj = Join-Path $projectDir "ZapretControl.Tests\ZapretControl.Tests.cspr
 $publishDir = Join-Path $root "dist\publish-win-x64"
 $distDir = Join-Path $root "dist"
 $installerDir = Join-Path $root "installer_output"
-$version = "3.22.0"
+$version = "3.23.0"
 
 function Step([string]$text) { Write-Host "`n=== $text ===" -ForegroundColor Cyan }
 

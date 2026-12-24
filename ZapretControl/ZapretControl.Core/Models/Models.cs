@@ -84,7 +84,6 @@ public sealed class AppSettings
     public string UiLanguage { get; set; } = "ru";
     /// <summary>Named one-click strategy shortcuts. Empty/unassigned by default; no hidden strategy or network changes.</summary>
     public List<QuickMode> QuickModes { get; set; } = new();
-    public bool FirstRunCompleted { get; set; }
 }
 
 public sealed class QuickMode
@@ -228,7 +227,6 @@ public sealed class TargetTestResult : ObservableObject
 
 public sealed class DiagnosticsReport
 {
-    public DateTime TimeLocal { get; set; } = DateTime.Now;
     public List<ProbeOutcome> Outcomes { get; set; } = new();
     public int Score { get; set; }
     public int MaxScore { get; set; }
@@ -270,7 +268,6 @@ public sealed class DnsStatus
     public string DohMode { get; set; } = "";
     public bool IsManagedOnPc { get; set; }
     public bool MatchesPreset { get; set; }
-    public string ActiveServersText => Adapters.Count == 0 ? "Нет активных адаптеров" : string.Join("  ·  ", Adapters[0].Servers);
 }
 
 public sealed class AutotuneRequest

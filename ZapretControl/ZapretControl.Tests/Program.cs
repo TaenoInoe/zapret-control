@@ -694,9 +694,16 @@ switch (mode)
                 string tampered = shareJson.Replace("--wf-tcp=80", "--wf-tcp=443"); Check(!StrategyShareService.Validate(tampered, shareEngine, out _).Ok, "modified community command fails the integrity checksum");
                 var badShell = new SharedStrategyDocument { Title = "bad", EngineId = shareEngine.Id, EngineVersion = shareEngine.Version, CommandArgs = "--wf-tcp=80 & calc.exe", Sha256 = StrategyShareService.Hash("--wf-tcp=80 & calc.exe") };
                 Check(!StrategyShareService.Validate(JsonSerializer.Serialize(badShell), shareEngine, out _).Ok, "community profile rejects shell metacharacters");
+                var badMeta = new SharedStrategyDocument { Title = "bad meta", EngineId = shareEngine.Id, EngineVersion = shareEngine.Version, Description = null!, Tags = null!, CommandArgs = "--wf-tcp=80", Sha256 = StrategyShareService.Hash("--wf-tcp=80") };
+                bool nullMetaRejected = false; try { nullMetaRejected = !StrategyShareService.Validate(JsonSerializer.Serialize(badMeta), shareEngine, out _).Ok; } catch { nullMetaRejected = false; }
+                var badProfiles = new SharedStrategyDocument { Title = "bad profiles", EngineId = shareEngine.Id, EngineVersion = shareEngine.Version, Profiles = 1000, CommandArgs = "--wf-tcp=80", Sha256 = StrategyShareService.Hash("--wf-tcp=80") };
+                Check(nullMetaRejected && !StrategyShareService.Validate(JsonSerializer.Serialize(badProfiles), shareEngine, out _).Ok, "community profile rejects explicit null metadata and unreasonable profile counts without throwing");
                 var imported = StrategyShareService.Import(shareJson, shareEngine, out string importedFile, out string importedName);
                 string importedText = File.Exists(importedFile) ? File.ReadAllText(importedFile) : "";
                 Check(imported.Ok && importedName.StartsWith("general (SHARED - ") && importedName.EndsWith(".bat") && importedText.Contains("\"%BIN%winws2.exe\" --wf-tcp=80 --dpi-desync=fake") && !importedText.Contains("PRIVATE-") && !importedText.Contains("secret-folder") && !importedText.Contains("calc.exe"), "community import writes a clean general*.bat launcher without executing or copying untrusted shell lines");
+                if (File.Exists(importedFile)) File.WriteAllText(importedFile, "SENTINEL-EXISTING-STRATEGY");
+                var reimport = StrategyShareService.Import(shareJson, shareEngine, out _, out _);
+                Check(!reimport.Ok && File.ReadAllText(importedFile) == "SENTINEL-EXISTING-STRATEGY" && reimport.Message.Contains("не перезаписывается"), "community import refuses to overwrite an existing strategy file, even with the same derived name");
             }
             finally { try { if (Directory.Exists(shareRoot)) Directory.Delete(shareRoot, true); } catch { } }
 

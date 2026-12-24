@@ -13,7 +13,6 @@ public sealed class AvailabilityWatchdogPolicy
     private readonly int _failureThreshold;
     private bool _signaled;
     public int ConsecutiveFailures { get; private set; }
-    public int FailureThreshold => _failureThreshold;
     public AvailabilityWatchdogPolicy(int failureThreshold = 2)
     {
         if (failureThreshold is < 1 or > 20) throw new ArgumentOutOfRangeException(nameof(failureThreshold));

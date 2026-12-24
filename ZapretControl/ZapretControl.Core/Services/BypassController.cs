@@ -14,7 +14,6 @@ public sealed class BypassStatus
     public List<string> EngineProcesses { get; set; } = new();
     public bool IsManagedByUs { get; set; }
     public BypassPauseInfo Pause { get; set; } = new();
-    public string ModeLabel => Running ? (ServiceRunning ? "Служба Windows" : "Автономный процесс") : "Остановлен";
 }
 
 public sealed class BypassController

@@ -67,7 +67,7 @@ public static class StrategyShareService
         if (document is null) return OperationResult.Fail("Не удалось прочитать профиль.");
         if (document.Format != FormatName || document.FormatVersion != 1) return OperationResult.Fail("Неизвестный формат профиля. Нужен zapret-control-strategy версии 1.");
         if (!string.Equals(document.EngineId, target.Id, StringComparison.OrdinalIgnoreCase) || !string.Equals(document.EngineVersion, target.Version, StringComparison.OrdinalIgnoreCase)) return OperationResult.Fail($"Профиль предназначен для {document.EngineId} {document.EngineVersion}, а установлено ядро {target.Id} {target.Version}. Автоматически переносить параметры между поколениями winws небезопасно.");
-        if (string.IsNullOrWhiteSpace(document.Title) || document.Title.Length > 80 || document.Description.Length > 500 || document.Tags.Count > 12 || document.Tags.Any(t => t.Length > 30)) return OperationResult.Fail("Некорректные или слишком длинные метаданные профиля.");
+        if (string.IsNullOrWhiteSpace(document.Title) || document.Title.Length > 80 || document.Description is null || document.Description.Length > 500 || document.Tags is null || document.Tags.Count > 12 || document.Tags.Any(t => t is null || t.Length > 30) || document.Profiles is < 1 or > 64) return OperationResult.Fail("Некорректные или слишком длинные метаданные профиля.");
         var raw = ValidateRaw(document.CommandArgs); if (!raw.Ok) return raw;
         if (!string.Equals(Hash(document.CommandArgs), document.Sha256, StringComparison.OrdinalIgnoreCase)) return OperationResult.Fail("Контрольная сумма не совпадает: файл повреждён или изменён после экспорта.");
         return OperationResult.Good();
@@ -92,6 +92,7 @@ public static class StrategyShareService
         {
             string name = ProposedFileName(doc); string path = Path.Combine(target.RootPath, name);
             if (!Path.GetFullPath(path).StartsWith(Path.GetFullPath(target.RootPath).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return OperationResult.Fail("Недопустимый путь импорта.");
+            if (File.Exists(path)) return OperationResult.Fail("Профиль с таким именем уже установлен; существующий файл не перезаписывается.");
             File.WriteAllText(path, BuildLauncher(doc, target), new UTF8Encoding(false));
             importedFile = path; importedName = name;
             return OperationResult.Good($"Профиль «{doc.Title}» импортирован как {name}. Он появился в списке стратегий; сам по себе не активирован.");

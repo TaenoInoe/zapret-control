@@ -6,7 +6,7 @@ Console.OutputEncoding = new UTF8Encoding(false);
 string command = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "help";
 if (command is "help" or "-h" or "--help" or "/?")
 {
-    Console.WriteLine("Zapret Control Panel CLI 3.22.0 — те же локальные настройки, служба и журнал, что у GUI.\n");
+    Console.WriteLine("Zapret Control Panel CLI 3.23.0 — те же локальные настройки, служба и журнал, что у GUI.\n");
     Console.WriteLine("  ZapretControl.Cli.exe status                 состояние службы, стратегии, паузы и Telegram-прокси");
     Console.WriteLine("  ZapretControl.Cli.exe start                  запустить активную стратегию как службу Windows");
     Console.WriteLine("  ZapretControl.Cli.exe stop                   остановить обход (ручная остановка, без таймера)");

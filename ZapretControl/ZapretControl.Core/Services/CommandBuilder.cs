@@ -159,21 +159,6 @@ public static class CommandBuilder
         return (options, profile);
     }
 
-    public static List<string> SplitCommandLine(string commandLine)
-    {
-        var result = new List<string>();
-        var sb = new StringBuilder();
-        bool quoted = false;
-        foreach (char c in commandLine)
-        {
-            if (c == '"') { quoted = !quoted; sb.Append(c); }
-            else if (char.IsWhiteSpace(c) && !quoted) { if (sb.Length > 0) { result.Add(sb.ToString().Trim('"')); sb.Clear(); } }
-            else sb.Append(c);
-        }
-        if (sb.Length > 0) result.Add(sb.ToString().Trim('"'));
-        return result;
-    }
-
     public static List<string> TokenizeForBat(string raw)
     {
         return TokenRx.Matches(raw).Cast<Match>().Select(m => m.Value).ToList();
