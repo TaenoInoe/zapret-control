@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.16.0 — обзор состояния обхода" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.17.0 — обзор состояния обхода" width="920">
 </div>
 
 <h1 align="center">Zapret Control</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Версия 3.16.0" src="https://img.shields.io/badge/version-3.16.0-FF7A6B?style=flat-square">
+  <img alt="Версия 3.17.0" src="https://img.shields.io/badge/version-3.17.0-FF7A6B?style=flat-square">
   <img alt="Windows 10 и 11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-55E6F5?style=flat-square">
   <img alt="C Sharp, WPF, .NET 10" src="https://img.shields.io/badge/stack-C%23%20%C2%B7%20WPF%20%C2%B7%20.NET%2010-6FB5FF?style=flat-square">
   <img alt="Открытый исходный код, MIT" src="https://img.shields.io/badge/license-MIT%20%C2%B7%20Taeno-69E0A8?style=flat-square">
@@ -189,7 +189,7 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 ### Сторож Telegram-прокси
 
 <div align="center">
-  <img src="assets/telegram-watchdog.png" alt="Zapret Control 3.16.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
+  <img src="assets/telegram-watchdog.png" alt="Zapret Control 3.17.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
 </div>
 
 В карточке настроек Telegram-прокси есть отдельный переключатель **«Сторож
@@ -433,5 +433,5 @@ licence, or guaranteed support.*
 ---
 
 <p align="center">
-  <sub>Zapret Control 3.16.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
+  <sub>Zapret Control 3.17.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
 </p>

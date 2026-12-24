@@ -1,7 +1,7 @@
 # Zapret Control
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.16.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.17.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,7 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.16.0
+## Features in 3.17.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
