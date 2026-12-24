@@ -55,6 +55,12 @@ public static class UiTranslator
         ["TLS-соединение установлено, но DNS-ответ не подтверждает работу резолвера."]="TLS connection established, but the DNS answer does not confirm a working resolver.",
         ["DoT-сервер вернул недопустимую длину DNS-сообщения."]="The DoT server returned an invalid DNS message length.",
         ["TLS/DNS-обмен по порту 853 не завершился за 5 секунд. Возможно, порт ограничен сетью."]="TLS/DNS exchange on port 853 did not finish within 5 seconds. The network may restrict this port.",
+        ["Предыдущая версия"]="Previous version", ["Ищу предыдущую подписанную версию…"]="Looking for a previous signed version…", ["Откат недоступен"]="Rollback unavailable",
+        ["Не удалось проверить откат"]="Could not check rollback availability", ["Ничего не загружено и не установлено."]="Nothing was downloaded or installed.",
+        ["Описание выбранного релиза отсутствует."]="The selected release has no description.",
+        ["Проверяю только стабильные релизы старше установленной версии и не ниже 3.19.0 — их схема настроек совместима с текущей."]="Checking only stable releases older than the installed version and not below 3.19.0, whose settings schema is compatible with the current one.",
+        ["Это опубликованный ранее стабильный релиз. Его манифест проверен встроенным ключом; перед запуском установщик дополнительно сверяется по размеру и SHA-256."]="This is a previously published stable release. Its manifest was verified with the built-in key; the installer is also checked by size and SHA-256 before launch.",
+        ["Проверить подписанные старые релизы (совместимость настроек 3.19+)"]="Check older signed releases (settings compatibility 3.19+)",
     };
     private static readonly Dictionary<string, string> ManualTemplates = new(StringComparer.Ordinal)
     {

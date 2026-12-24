@@ -1,7 +1,7 @@
 # Zapret Control Panel
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control Panel 3.23.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control Panel 3.24.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control-panel/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -26,7 +26,7 @@ The new name is used by the window, logo, tray menu, installer, shortcuts and do
 
 These are compatibility identifiers, not an alternative public brand. The rename does not modify personal lists or engine files.
 
-## Features in 3.23.0
+## Features in 3.24.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and

@@ -77,7 +77,8 @@ public partial class UpdatesView : UserControl
         BtnCheck.IsEnabled = !busy;
         BtnSaveSource.IsEnabled = !busy;
         BtnClearToken.IsEnabled = !busy;
-        BtnInstall.IsEnabled = !busy && _info?.HasUpdate == true;
+        BtnInstall.IsEnabled = !busy && (_info?.HasUpdate == true || _info?.IsRollback == true);
+        BtnRollback.IsEnabled = !busy;
         RepoBox.IsEnabled = !busy;
         TokenBox.IsEnabled = !busy;
         AutoCheckToggle.IsEnabled = !busy;
@@ -278,9 +279,43 @@ public partial class UpdatesView : UserControl
         ReleaseNotes.Document = doc;
     }
 
+    /// <summary>Explicit rollback: only an older stable signed release with settings schema compatible with 3.19+ is offered.
+    /// The same signature, size and SHA-256 checks as for an update are mandatory before launching the installer.</summary>
+    private async void BtnRollback_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        string repo = RepoBox.Text.Trim().Trim('/');
+        if (!SelfUpdateService.IsValidRepo(repo)) { ShowFeedback("Сначала укажите корректный публичный репозиторий канала.", "Brush.Warn"); return; }
+        _info = null; SetBusy(true); UpdateFeedback.Visibility = Visibility.Collapsed; ReleaseCard.Visibility = Visibility.Collapsed; BtnInstall.Visibility = Visibility.Collapsed; ProgressPanel.Visibility = Visibility.Collapsed;
+        StatusTitle.Text = "Ищу предыдущую подписанную версию…"; StatusTitle.Foreground = Res("Brush.Text");
+        StatusMessage.Text = "Проверяю только стабильные релизы старше установленной версии и не ниже 3.19.0 — их схема настроек совместима с текущей.";
+        try
+        {
+            var info = await _host.SelfUpdates.CheckAsync(repo, _host.Secrets.LoadToken(), false, AppHost.AppVersion, default, rollback: true);
+            _info = info;
+            if (!info.Ok)
+            {
+                StatusTitle.Text = "Откат недоступен"; StatusTitle.Foreground = Res("Brush.Warn"); StatusMessage.Text = info.Message;
+                ShowFeedback("Ничего не загружено и не установлено.", "Brush.Muted"); _host.Log.Info("ОБНОВЛЕНИЯ", "Откат не предложен: " + info.Message); return;
+            }
+            StatusTitle.Text = $"Доступен откат на {info.LatestVersion}"; StatusTitle.Foreground = Res("Brush.Accent");
+            StatusMessage.Text = "Это опубликованный ранее стабильный релиз. Его манифест проверен встроенным ключом; перед запуском установщик дополнительно сверяется по размеру и SHA-256.";
+            ReleaseTitle.Text = info.ReleaseName;
+            RenderReleaseNotes(string.IsNullOrWhiteSpace(info.Notes) ? "Описание выбранного релиза отсутствует." : info.Notes);
+            string published = DateTime.TryParse(info.PublishedAt, out var dt) ? dt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : info.PublishedAt;
+            ReleaseMeta.Text = $"Откат · версия {info.LatestVersion} · {info.InstallerSize / 1048576.0:0.0} МБ · опубликовано {(published.Length > 0 ? published : "—")}";
+            ReleaseCard.Visibility = Visibility.Visible;
+            BtnInstallText.Text = $"Установить {info.LatestVersion} · {info.InstallerSize / 1048576.0:0.0} МБ"; BtnInstall.Visibility = Visibility.Visible;
+            ShowFeedback("Откат заменит программу в Program Files. Настройки, личные списки и стратегии сохраняются; после отката автоматические обновления снова будут предлагать новую версию.", "Brush.Ok");
+            _host.Log.Info("ОБНОВЛЕНИЯ", $"Предложен подписанный откат на {info.LatestVersion} (установлена {AppHost.AppVersion}).");
+        }
+        catch (Exception ex) { StatusTitle.Text = "Не удалось проверить откат"; StatusTitle.Foreground = Res("Brush.Danger"); StatusMessage.Text = ex.Message; _host.Log.Error("ОБНОВЛЕНИЯ", "Ошибка проверки отката: " + ex.Message); }
+        finally { SetBusy(false); }
+    }
+
     private async void BtnInstall_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy || _info is null || !_info.HasUpdate) return;
+        if (_busy || _info is null || (!_info.HasUpdate && !_info.IsRollback)) return;
         string token = _host.Secrets.LoadToken();
         SetBusy(true);
         BtnInstall.IsEnabled = false;

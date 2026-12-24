@@ -329,6 +329,11 @@ switch (mode)
             var info = await svc.CheckAsync("trusted/private-repo", "good-token", false, "3.4.0");
             Check(info.Ok && info.HasUpdate && info.LatestVersion == "9.9.0" && info.Notes == notes && info.Sha256 == installerSha && info.AssetApiUrl.EndsWith("/asset/installer"), "GitHub release checked, signed manifest selected: " + info.Message);
             Check(handler.AllRequestsHadGoodAuth, "optional bearer token sent to private GitHub API and asset endpoints");
+            var rollbackInfo = await svc.CheckAsync("trusted/private-repo", "good-token", false, "9.10.0", default, rollback: true);
+            Check(rollbackInfo.Ok && rollbackInfo.IsRollback && !rollbackInfo.HasUpdate && rollbackInfo.LatestVersion == "9.9.0" && rollbackInfo.Sha256 == installerSha, "rollback selects an older signed stable release and keeps update flag separate");
+            var noRollback = await svc.CheckAsync("trusted/private-repo", "good-token", false, "9.9.0", default, rollback: true);
+            var noRollbackOlder = await svc.CheckAsync("trusted/private-repo", "good-token", false, "3.18.0", default, rollback: true);
+            Check(!noRollback.Ok && !noRollbackOlder.Ok && noRollback.Message.Contains("Не найден"), "rollback fails closed when no older compatible release exists or current version predates schema 3.19");
             var badToken = await svc.CheckAsync("trusted/private-repo", "wrong-token", false, "3.4.0");
             Check(!badToken.Ok && badToken.Message.Contains("401"), "wrong GitHub token reported clearly");
             Check(!(await svc.CheckAsync("bad repo!", "good-token", false, "3.4.0")).Ok, "invalid repo slug rejected before network");

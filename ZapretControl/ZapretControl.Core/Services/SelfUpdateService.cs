@@ -14,6 +14,8 @@ public sealed class AppUpdateInfo
 {
     public bool Ok { get; set; }
     public bool HasUpdate { get; set; }
+    /// <summary>True for a verified older stable release selected explicitly for rollback.</summary>
+    public bool IsRollback { get; set; }
     public string CurrentVersion { get; set; } = "";
     public string LatestVersion { get; set; } = "";
     public string ReleaseName { get; set; } = "";
@@ -53,7 +55,7 @@ public sealed class SelfUpdateService
 
     public string UpdatesDir => Path.Combine(_paths.ControlDir, "updates");
 
-    public async Task<AppUpdateInfo> CheckAsync(string repo, string token, bool includePrerelease, string currentVersion, CancellationToken ct = default)
+    public async Task<AppUpdateInfo> CheckAsync(string repo, string token, bool includePrerelease, string currentVersion, CancellationToken ct = default, bool rollback = false)
     {
         var result = new AppUpdateInfo { CurrentVersion = currentVersion, CheckedAtLocal = DateTime.Now };
         repo = (repo ?? "").Trim().Trim('/');
@@ -89,13 +91,14 @@ public sealed class SelfUpdateService
             {
                 if (Bool(item, "draft")) continue;
                 bool pre = Bool(item, "prerelease");
-                if (pre && !includePrerelease) continue;
+                if (pre && (!includePrerelease || rollback)) continue;
                 string tag = Str(item, "tag_name");
                 if (!SemVer.TryParse(tag, out var parsed)) continue;
+                if (rollback && (!SemVer.TryParse(currentVersion, out var currentParsed) || parsed.CompareTo(currentParsed) >= 0 || !SemVer.TryCompare(tag, "3.19.0", out int supported) || supported < 0)) continue;
                 if (best is null || parsed.CompareTo(best.Parsed) > 0)
                     best = new ReleaseCandidate { Parsed = parsed, Tag = tag, Name = Str(item, "name"), Body = Str(item, "body"), Url = Str(item, "html_url"), PublishedAt = Str(item, "published_at"), Prerelease = pre, Assets = ParseAssets(item) };
             }
-            if (best is null) { result.Message = includePrerelease ? "В репозитории пока нет опубликованных релизов." : "В репозитории пока нет стабильных релизов. Можно включить предварительные версии."; return result; }
+        if (best is null) { result.Message = rollback ? $"Не найден подписанный стабильный релиз старше {currentVersion} с совместимой схемой настроек (3.19.0 или новее)." : includePrerelease ? "В репозитории пока нет опубликованных релизов." : "В репозитории пока нет стабильных релизов. Можно включить предварительные версии."; return result; }
             var manifestAsset = best.Assets.FirstOrDefault(a => a.Name.Equals(ManifestAssetName, StringComparison.OrdinalIgnoreCase));
             if (manifestAsset is null || manifestAsset.Url.Length == 0) { result.Message = $"В релизе {best.Tag} нет подписанного манифеста {ManifestAssetName}."; return result; }
             if (manifestAsset.Size > 1024 * 1024) { result.Message = "Манифест обновления неожиданно большой — отклонён."; return result; }
@@ -119,7 +122,8 @@ public sealed class SelfUpdateService
             if (installer.Size != manifest.Installer.Size) { result.Message = "Размер установщика в релизе не совпадает с подписанным манифестом."; return result; }
             if (!SemVer.TryCompare(manifest.Version, currentVersion, out int cmp)) { result.Message = "Не удалось сравнить версии обновления."; return result; }
             result.Ok = true;
-            result.HasUpdate = cmp > 0;
+        result.IsRollback = rollback;
+        result.HasUpdate = !rollback && cmp > 0;
             result.LatestVersion = manifest.Version;
             result.ReleaseName = best.Name.Length > 0 ? best.Name : $"Zapret Control Panel {manifest.Version}";
             result.Notes = manifest.Notes;
@@ -130,7 +134,9 @@ public sealed class SelfUpdateService
             result.AssetName = manifest.Installer.AssetName;
             result.Sha256 = manifest.Installer.Sha256.ToLowerInvariant();
             result.InstallerSize = manifest.Installer.Size;
-            result.Message = result.HasUpdate
+        result.Message = rollback
+            ? $"Доступен откат на подписанную версию {manifest.Version}. Текущая установленная версия {currentVersion} будет заменена; настройки схемы 3.19+ совместимы."
+            : result.HasUpdate
                 ? $"Доступно обновление {manifest.Version}" + (best.Prerelease ? " (предварительная версия)" : "") + $". Установлена {currentVersion}."
                 : $"Установлена актуальная версия {currentVersion}.";
             return result;
@@ -147,7 +153,7 @@ public sealed class SelfUpdateService
 
     public async Task<string> DownloadInstallerAsync(AppUpdateInfo info, string token, IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        if (!info.Ok || !info.HasUpdate || info.AssetApiUrl.Length == 0) throw new InvalidOperationException("Нет подтверждённого обновления для загрузки.");
+        if (!info.Ok || (!info.HasUpdate && !info.IsRollback) || info.AssetApiUrl.Length == 0) throw new InvalidOperationException("Нет подтверждённого обновления или отката для загрузки.");
         token = NormalizeToken(token);
         string dir = Path.Combine(UpdatesDir, info.LatestVersion);
         Directory.CreateDirectory(dir);
