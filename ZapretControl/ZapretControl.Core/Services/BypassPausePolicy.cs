@@ -11,6 +11,7 @@ public sealed class BypassPauseInfo
     public bool IsActive { get; set; }
     public bool IsExpired { get; set; }
     public DateTime? ResumeAtUtc { get; set; }
+    public bool WindowsTaskScheduled { get; set; }
     public string ResumeAtLocalLabel => ResumeAtUtc.HasValue ? ResumeAtUtc.Value.ToLocalTime().ToString("HH:mm") : "";
 }
 
@@ -38,7 +39,7 @@ public static class BypassPausePolicy
         }
         if (settings.BypassPauseUntilUtc is DateTime until)
         {
-            return new BypassPauseInfo { Mode = BypassPauseMode.Timed, IsActive = until > utcNow, IsExpired = until <= utcNow, ResumeAtUtc = until };
+            return new BypassPauseInfo { Mode = BypassPauseMode.Timed, IsActive = until > utcNow, IsExpired = until <= utcNow, ResumeAtUtc = until, WindowsTaskScheduled = settings.BypassPauseWindowsTaskScheduled };
         }
         return new BypassPauseInfo();
     }
@@ -51,5 +52,6 @@ public static class BypassPausePolicy
         settings.BypassPauseUntilUtc = null;
         settings.BypassPausedUntilReboot = false;
         settings.BypassPauseBootId = "";
+        settings.BypassPauseWindowsTaskScheduled = false;
     }
 }

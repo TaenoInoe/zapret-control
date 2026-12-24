@@ -53,6 +53,7 @@ public partial class TelegramProxyView : UserControl
         _sync = true;
         AutoStartToggle.IsChecked = st.AutostartRegistered;
         TailscaleToggle.IsChecked = st.TailscaleAccessEnabled;
+        TgProxyWatchdogToggle.IsChecked = _host.Bypass.Settings.TgProxyWatchdogEnabled;
         _sync = false;
         UpdateConnectHint(st);
 
@@ -140,6 +141,7 @@ public partial class TelegramProxyView : UserControl
         PortBox.IsEnabled = idle;
         BtnSavePort.IsEnabled = idle;
         AutoStartToggle.IsEnabled = idle;
+        TgProxyWatchdogToggle.IsEnabled = idle;
         TailscaleToggle.IsEnabled = idle;
         BtnOpenTelegram.IsEnabled = idle && st.Running && st.Listening;
         BtnCopyLink.IsEnabled = idle && st.Link.Length > 0;
@@ -287,6 +289,36 @@ public partial class TelegramProxyView : UserControl
             ShowFeedback(SettingsFeedback, r.Message, "Brush.Danger");
         }
         else ShowFeedback(SettingsFeedback, enabled ? "Готово: прокси будет автоматически запускаться при входе в Windows (в своём трее)." : "Автозапуск Telegram-прокси отключён.", "Brush.Ok");
+        RefreshStatus();
+    }
+
+    private void TgProxyWatchdogToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready || _sync) return;
+        bool enabled = TgProxyWatchdogToggle.IsChecked == true;
+        var st = _host.TgWsProxy.GetState();
+        if (enabled && (st.ExternalInstanceRunning || !st.Installed || !st.ConfigOk))
+        {
+            _sync = true; TgProxyWatchdogToggle.IsChecked = false; _sync = false;
+            string reason = st.ExternalInstanceRunning ? "Сейчас работает внешний экземпляр tg-ws-proxy. Сторож управляет только встроенным прокси." : !st.Installed ? "Встроенный прокси ещё не распакован. Запустите Zapret Control или проверьте журнал." : "Конфигурация прокси некорректна. Сохраните порт заново, затем включите сторожа.";
+            ShowFeedback(SettingsFeedback, reason, "Brush.Danger");
+            return;
+        }
+        var settings = _host.Bypass.Settings;
+        settings.TgProxyWatchdogEnabled = enabled;
+        if (enabled) settings.LastTgProxyWatchdogUtc = null;
+        settings.LastTgProxyWatchdogResult = enabled ? (st.Running && st.Listening ? "Работает · наблюдение включено" : "Включён · запускаю прокси") : "Выключен";
+        _host.Store.Save(settings);
+        if (enabled)
+        {
+            _host.Log.Info("TELEGRAM", st.Running && st.Listening ? "Сторож Telegram-прокси включён: следит за встроенным процессом, до 3 автоперезапусков за 10 минут." : "Сторож Telegram-прокси включён: прокси сейчас остановлен, будет запущен в течение нескольких секунд.");
+            ShowFeedback(SettingsFeedback, st.Running && st.Listening ? "Готово: сторож следит за встроенным прокси. При аварийном завершении он перезапустит его и запишет событие в журнал. Ручная остановка сторожа выключит." : "Готово: сторож включён и в течение нескольких секунд автоматически запустит встроенный прокси.", "Brush.Ok");
+        }
+        else
+        {
+            _host.Log.Info("TELEGRAM", "Сторож Telegram-прокси выключен пользователем.");
+            ShowFeedback(SettingsFeedback, "Сторож Telegram-прокси выключен. Прокси продолжает работать как обычно.", "Brush.Muted");
+        }
         RefreshStatus();
     }
 

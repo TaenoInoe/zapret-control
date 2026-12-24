@@ -71,7 +71,9 @@ public partial class OverviewView : UserControl
         }
         else if (paused) HeroDescription.Text = s.Pause.Mode == BypassPauseMode.UntilReboot
             ? "Обход не будет запускаться до перезагрузки Windows. Автозапуск службы сохранён: после перезагрузки обход включится снова."
-            : $"Обход приостановлен по таймеру и включится автоматически в {s.Pause.ResumeAtLocalLabel}. Приложение должно оставаться открытым или в трее.";
+            : s.Pause.WindowsTaskScheduled
+                ? $"Обход приостановлен по таймеру и включится автоматически в {s.Pause.ResumeAtLocalLabel}. Задание планировщика Windows сработает, даже если полностью закрыть приложение."
+                : $"Обход приостановлен по таймеру и включится автоматически в {s.Pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано — приложение должно оставаться открытым или в трее.";
         else HeroDescription.Text = on
             ? "Служба Windows удерживает соединение и стартует вместе с системой. Открывать приложение для этого не нужно."
             : "Включите обход — приложение установит службу Windows с автозапуском и сразу проверит доступность сервисов.";
@@ -134,7 +136,7 @@ public partial class OverviewView : UserControl
         else if (paused)
         {
             AutoValueText.Text = "На паузе";
-            AutoSubText.Text = s.Pause.Mode == BypassPauseMode.UntilReboot ? "До перезагрузки Windows · автозапуск службы сохранён." : $"До {s.Pause.ResumeAtLocalLabel} · затем обход включится автоматически.";
+            AutoSubText.Text = s.Pause.Mode == BypassPauseMode.UntilReboot ? "До перезагрузки Windows · автозапуск службы сохранён." : s.Pause.WindowsTaskScheduled ? $"До {s.Pause.ResumeAtLocalLabel} · задание Windows зарегистрировано." : $"До {s.Pause.ResumeAtLocalLabel} · автовозобновление при открытом приложении.";
             AutoDot.Fill = Res("Brush.Warn");
         }
         else

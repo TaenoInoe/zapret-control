@@ -81,7 +81,7 @@ public sealed class SettingsStore
 
     public static void Normalize(AppSettings s)
     {
-        s.SchemaVersion = 6;
+        s.SchemaVersion = 7;
         if (s.Targets is null || s.Targets.Count == 0) s.Targets = DefaultTargets.Create();
         if (string.IsNullOrWhiteSpace(s.DnsPreset)) s.DnsPreset = "google-cloudflare";
         if (string.IsNullOrWhiteSpace(s.ActiveStrategy)) s.ActiveStrategy = "general (AUTO-BEST-2).bat";

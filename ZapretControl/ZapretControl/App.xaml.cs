@@ -21,6 +21,8 @@ public partial class App : Application
         _mutex = new Mutex(true, MutexName, out _ownsMutex);
         if (!_ownsMutex)
         {
+            // A scheduled resume must never pop up or wake the tray window. A live GUI owns the mutex and its heartbeat handles the deadline.
+            if (PauseResumeScheduler.TryReadArgument(e.Args, out _)) { Shutdown(0); return; }
             try
             {
                 using var existing = EventWaitHandle.OpenExisting(ShowEventName);
@@ -28,6 +30,11 @@ public partial class App : Application
             }
             catch { }
             Shutdown(0);
+            return;
+        }
+        if (PauseResumeScheduler.TryReadArgument(e.Args, out long expectedDeadline))
+        {
+            RunScheduledResume(expectedDeadline);
             return;
         }
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
@@ -53,6 +60,22 @@ public partial class App : Application
         }) { IsBackground = true, Name = "ZapretControl.SingleInstance" };
         _showListener.Start();
         window.Show();
+    }
+
+    /// <summary>Hidden background mode used only by the one-shot Task Scheduler action when the GUI is fully closed.</summary>
+    private void RunScheduledResume(long expectedDeadlineUtcTicks)
+    {
+        try
+        {
+            Host = new AppHost();
+            var result = Host.Bypass.ResumeScheduledPauseAsync(expectedDeadlineUtcTicks).GetAwaiter().GetResult();
+            Shutdown(result.Ok ? 0 : 2);
+        }
+        catch (Exception ex)
+        {
+            try { Host?.Log.Error("ПАУЗА", "Ошибка фонового возобновления по заданию Windows: " + ex.Message); } catch { }
+            Shutdown(3);
+        }
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

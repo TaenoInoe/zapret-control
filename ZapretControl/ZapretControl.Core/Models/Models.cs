@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 6;
+    public int SchemaVersion { get; set; } = 7;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -65,6 +65,11 @@ public sealed class AppSettings
     public DateTime? BypassPauseUntilUtc { get; set; }
     public bool BypassPausedUntilReboot { get; set; }
     public string BypassPauseBootId { get; set; } = "";
+    public bool BypassPauseWindowsTaskScheduled { get; set; }
+    /// <summary>Optional Telegram proxy watchdog. Opt-in; disabled automatically after an intentional Stop or repeated crash loop.</summary>
+    public bool TgProxyWatchdogEnabled { get; set; }
+    public string LastTgProxyWatchdogResult { get; set; } = "";
+    public DateTime? LastTgProxyWatchdogUtc { get; set; }
     public bool FirstRunCompleted { get; set; }
 }
 

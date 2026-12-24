@@ -57,6 +57,12 @@ public sealed class TgWsProxyService
 
     public TgWsProxyService(AppPaths paths, LogService log) { _paths = paths; _log = log; }
 
+    /// <summary>Monotonic counters let the GUI watchdog distinguish a crash from its own explicit Stop/Restart commands.</summary>
+    public int ManagedStartCount { get; private set; }
+    public int ManagedStopCount { get; private set; }
+    public bool LastManagedStopWasRestart { get; private set; }
+    public bool RestartInProgress { get; private set; }
+
     public string InstallDir => Path.Combine(_paths.RoamingRoot, "tgws");
     public string ExePath => Path.Combine(InstallDir, "TgWsProxy_windows.exe");
     public string LicensePath => Path.Combine(InstallDir, "TgWsProxy_LICENSE.txt");
@@ -300,6 +306,7 @@ public sealed class TgWsProxyService
                 var now = GetState();
                 if (now.Running && now.Listening)
                 {
+                    ManagedStartCount++;
                     _log.Success("TELEGRAM", $"tg-ws-proxy запущен: {now.Endpoint}, PID {string.Join(",", now.ProcessIds)}. У официального EXE собственный значок в трее.");
                     return OperationResult.Good("Telegram-прокси запущен.");
                 }
@@ -311,7 +318,14 @@ public sealed class TgWsProxyService
         catch (Exception ex) { _log.Error("TELEGRAM", "Ошибка запуска tg-ws-proxy: " + ex.Message); return OperationResult.Fail("Не удалось запустить tg-ws-proxy: " + ex.Message); }
     }
 
-    public async Task<OperationResult> StopAsync(CancellationToken ct = default)
+    /// <summary>Explicit user/tray stop. The watchdog treats it as intentional and will not undo it.</summary>
+    public Task<OperationResult> StopAsync(CancellationToken ct = default)
+    {
+        LastManagedStopWasRestart = false;
+        return StopCoreAsync(ct);
+    }
+
+    private async Task<OperationResult> StopCoreAsync(CancellationToken ct)
     {
         try
         {
@@ -328,6 +342,7 @@ public sealed class TgWsProxyService
             }
             var state = GetState();
             if (state.Running) return OperationResult.Fail("Не удалось полностью остановить tg-ws-proxy. Попробуйте ещё раз или выйдите через его значок в трее.");
+            ManagedStopCount++;
             _log.Info("TELEGRAM", "Telegram-прокси остановлен.");
             return OperationResult.Good("Telegram-прокси остановлен.");
         }
@@ -337,9 +352,17 @@ public sealed class TgWsProxyService
 
     public async Task<OperationResult> RestartAsync(CancellationToken ct = default)
     {
-        var stop = await StopAsync(ct).ConfigureAwait(false);
-        if (!stop.Ok) return stop;
-        return await StartAsync(ct).ConfigureAwait(false);
+        // Deliberately not the public StopAsync: a planned restart must leave the "intentional restart" marker
+        // set even after StartAsync returns, until the next explicit Stop or another Restart.
+        LastManagedStopWasRestart = true;
+        RestartInProgress = true;
+        try
+        {
+            var stop = await StopCoreAsync(ct).ConfigureAwait(false);
+            if (!stop.Ok) return stop;
+            return await StartAsync(ct).ConfigureAwait(false);
+        }
+        finally { RestartInProgress = false; }
     }
 
     /// <summary>Tailscale uses the CGNAT range 100.64.0.0/10 for node addresses.</summary>

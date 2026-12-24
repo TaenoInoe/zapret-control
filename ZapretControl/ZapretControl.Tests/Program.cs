@@ -498,7 +498,7 @@ switch (mode)
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 6, "new settings normalize watchdog interval and threshold");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 7, "new settings normalize watchdog interval and threshold");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);
@@ -582,8 +582,9 @@ switch (mode)
             var pauseSettings = new AppSettings();
             Check(BypassPausePolicy.Evaluate(pauseSettings, pauseNow, bootA).Mode == BypassPauseMode.None, "fresh settings have no pause");
             pauseSettings.BypassPauseUntilUtc = pauseNow.AddMinutes(15);
+            pauseSettings.BypassPauseWindowsTaskScheduled = true;
             var timedPause = BypassPausePolicy.Evaluate(pauseSettings, pauseNow, bootA);
-            Check(timedPause.IsActive && !timedPause.IsExpired && timedPause.Mode == BypassPauseMode.Timed && timedPause.ResumeAtUtc == pauseNow.AddMinutes(15), "timed pause is active until its absolute UTC deadline");
+            Check(timedPause.IsActive && !timedPause.IsExpired && timedPause.Mode == BypassPauseMode.Timed && timedPause.ResumeAtUtc == pauseNow.AddMinutes(15) && timedPause.WindowsTaskScheduled, "timed pause is active until its absolute UTC deadline and exposes its Windows task marker");
             var expiredPause = BypassPausePolicy.Evaluate(pauseSettings, pauseNow.AddMinutes(15), bootA);
             Check(!expiredPause.IsActive && expiredPause.IsExpired && expiredPause.Mode == BypassPauseMode.Timed, "timed pause expires exactly at its deadline");
             BypassPausePolicy.Clear(pauseSettings); pauseSettings.BypassPausedUntilReboot = true; pauseSettings.BypassPauseBootId = bootA;
@@ -592,11 +593,39 @@ switch (mode)
             var rebootExpired = BypassPausePolicy.Evaluate(pauseSettings, pauseNow.AddHours(2), bootAfterReboot);
             Check(!rebootExpired.IsActive && rebootExpired.IsExpired && rebootExpired.Mode == BypassPauseMode.UntilReboot, "until-reboot pause expires after Windows restarts");
             BypassPausePolicy.Clear(pauseSettings);
-            Check(!pauseSettings.BypassPausedUntilReboot && pauseSettings.BypassPauseUntilUtc is null && pauseSettings.BypassPauseBootId == "", "clearing pause removes every persisted marker");
+            Check(!pauseSettings.BypassPausedUntilReboot && pauseSettings.BypassPauseUntilUtc is null && pauseSettings.BypassPauseBootId == "" && !pauseSettings.BypassPauseWindowsTaskScheduled, "clearing pause removes every persisted marker");
             var pausedBackup = new AppSettings { BypassPausedUntilReboot = true, BypassPauseBootId = "old-boot", BypassPauseUntilUtc = pauseNow.AddHours(1) };
             var restoreTarget = new AppSettings();
             BackupService.ApplySettings(restoreTarget, pausedBackup);
             Check(!restoreTarget.BypassPausedUntilReboot && restoreTarget.BypassPauseBootId == "" && restoreTarget.BypassPauseUntilUtc is null, "restoring settings from backup never pauses the live bypass");
+
+            // 6c. One-shot Windows task used when the GUI is fully closed. Pure command/script checks only.
+            var resumeDeadline = pauseNow.AddMinutes(15);
+            string resumeArg = PauseResumeScheduler.BuildArgument(resumeDeadline.Ticks);
+            Check(resumeArg == "--resume-pause " + resumeDeadline.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture), "scheduled resume argument carries the exact UTC deadline ticks");
+            Check(PauseResumeScheduler.TryReadArgument(new[] { "--resume-pause", resumeDeadline.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) }, out long parsedTicks) && parsedTicks == resumeDeadline.Ticks, "scheduler argument is parsed back to the same deadline");
+            Check(!PauseResumeScheduler.TryReadArgument(new[] { "--resume-pause", "-1" }, out _) && !PauseResumeScheduler.TryReadArgument(new[] { "--resume-pause", "abc" }, out _) && !PauseResumeScheduler.TryReadArgument(new[] { "--minimized", "--resume-pause", "123" }, out _) && !PauseResumeScheduler.TryReadArgument(Array.Empty<string>(), out _), "malformed or unrelated background resume arguments are rejected");
+            string schedulerExe = @"C:\Users\O'Brien\Program Files\Zapret Control\ZapretControl.exe";
+            string scheduleScript = PauseResumeScheduler.BuildRegisterScript(schedulerExe, resumeDeadline);
+            Check(scheduleScript.Contains("Zapret Control - Resume Pause") && scheduleScript.Contains("C:\\Users\\O''Brien\\Program Files\\Zapret Control\\ZapretControl.exe") && scheduleScript.Contains("'--resume-pause " + resumeDeadline.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture) + "'"), "scheduler script safely quotes executable path and hidden resume argument");
+            Check(scheduleScript.Contains("-Once -At $at") && scheduleScript.Contains("2026-12-22T12:15:00.0000000Z") && scheduleScript.Contains("-LogonType Interactive -RunLevel Highest") && scheduleScript.Contains("-StartWhenAvailable") && scheduleScript.Contains("-ExecutionTimeLimit (New-TimeSpan -Minutes 2)") && scheduleScript.Contains("-MultipleInstances IgnoreNew") && scheduleScript.Contains("Register-ScheduledTask") && scheduleScript.Contains("-Force"), "scheduler task is one-shot, elevated, interactive, catch-up capable and bounded to two minutes");
+            string cancelScript = PauseResumeScheduler.BuildUnregisterScript();
+            Check(cancelScript.Contains("Get-ScheduledTask -TaskName $task") && cancelScript.Contains("Unregister-ScheduledTask -TaskName $task -Confirm:$false") && cancelScript.Contains("ZC_RESUME_TASK_ABSENT"), "scheduler cleanup is idempotent and reports missing task separately");
+
+            // 6d. Optional Telegram proxy watchdog policy and settings round-trip.
+            var proxyWatch = new TgProxyWatchdogPolicy();
+            var watchNow = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
+            Check(proxyWatch.Evaluate(false, false, false, watchNow) == TgProxyWatchdogDecision.None, "disabled Telegram watchdog takes no action");
+            Check(proxyWatch.Evaluate(true, true, false, watchNow) == TgProxyWatchdogDecision.None && proxyWatch.Evaluate(true, false, true, watchNow) == TgProxyWatchdogDecision.None, "healthy or external Telegram proxy is never restarted");
+            Check(proxyWatch.Evaluate(true, false, false, watchNow) == TgProxyWatchdogDecision.Restart, "crashed managed Telegram proxy requests a restart");
+            for (int n = 0; n < TgProxyWatchdogPolicy.MaxRestarts; n++) proxyWatch.RecordRestart(watchNow.AddSeconds(n));
+            Check(proxyWatch.AttemptsWithinWindow(watchNow.AddMinutes(1)) == 3 && proxyWatch.Evaluate(true, false, false, watchNow.AddMinutes(1)) == TgProxyWatchdogDecision.GiveUp, "fourth restart inside ten minutes is refused");
+            Check(proxyWatch.Evaluate(true, false, false, watchNow.AddMinutes(10).AddSeconds(1)) == TgProxyWatchdogDecision.Restart, "restart budget recovers after the rolling window expires");
+            proxyWatch.RecordRestart(watchNow.AddMinutes(11)); proxyWatch.Reset();
+            Check(proxyWatch.AttemptsWithinWindow(watchNow.AddMinutes(11)) == 0, "explicit reset clears watchdog attempts");
+            var watchBackup = new AppSettings { TgProxyWatchdogEnabled = true, LastTgProxyWatchdogResult = "old diagnostic text" };
+            BackupService.ApplySettings(restoreTarget, watchBackup);
+            Check(restoreTarget.TgProxyWatchdogEnabled && restoreTarget.LastTgProxyWatchdogResult == "", "settings backup restores the Telegram watchdog preference but not old diagnostic state");
 
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");

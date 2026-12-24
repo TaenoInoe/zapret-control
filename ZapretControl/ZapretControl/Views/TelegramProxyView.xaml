@@ -171,9 +171,18 @@
                                     <TextBlock Text="Запускать вместе с Windows" FontSize="13" FontWeight="SemiBold"/>
                                     <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Отдельная автозагрузка только для Telegram-прокси. Не зависит от автозапуска Zapret Control и обхода."/>
                                 </StackPanel>
-                                <CheckBox x:Name="AutoStartToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="AutoStartToggle_Changed" Unchecked="AutoStartToggle_Changed"/>
-                            </Grid>
-                            <TextBlock x:Name="SettingsFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="1,10,0,0" Visibility="Collapsed"/>
+                <CheckBox x:Name="AutoStartToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="AutoStartToggle_Changed" Unchecked="AutoStartToggle_Changed"/>
+                </Grid>
+                <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,12,0,11"/>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Сторож Telegram-прокси" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Если встроенный прокси неожиданно завершится или перестанет слушать порт, автоматически перезапустить его. До 3 попыток за 10 минут. Работает, пока Zapret Control открыт или в трее. Ручная остановка выключает сторож."/>
+                    </StackPanel>
+                    <CheckBox x:Name="TgProxyWatchdogToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="TgProxyWatchdogToggle_Changed" Unchecked="TgProxyWatchdogToggle_Changed"/>
+                </Grid>
+                <TextBlock x:Name="SettingsFeedback" Style="{StaticResource T.Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="1,10,0,0" Visibility="Collapsed"/>
                             <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,13,0,10"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button Style="{StaticResource Button.Ghost}" Height="30" Padding="9,0" Click="BtnOpenLog_Click">

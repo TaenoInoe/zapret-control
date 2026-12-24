@@ -55,6 +55,11 @@ public partial class MainWindow : Window
     private bool _watchdogBusy;
     private bool _watchdogFirstTick;
     private bool _pauseResumeBusy;
+    private readonly TgProxyWatchdogPolicy _tgProxyWatchdogPolicy = new();
+    private bool _tgProxyWatchdogBusy;
+    private bool _tgProxyWatchdogWasEnabled;
+    private int _tgWatchdogSeenStops;
+    private DateTime? _tgWatchdogUnhealthySinceUtc;
 
     public MainWindow(AppHost host, string[] args)
     {
@@ -179,6 +184,7 @@ public partial class MainWindow : Window
     {
         if (_exiting || !_initialized) return;
         _ = CheckPauseTimerAsync();
+        _ = CheckTgProxyWatchdogAsync();
         var st = _host.Bypass.GetStatus();
         UpdateShell(st);
         if (_pages[_currentPage] is OverviewView ov) ov.ApplyStatus(st);
@@ -216,7 +222,115 @@ public partial class MainWindow : Window
         finally { _pauseResumeBusy = false; }
     }
 
-    /// <summary>The watchdog is strictly opt-in. It runs only while this desktop process is alive.</summary>
+    /// <summary>Optional Telegram proxy watchdog. It runs on the existing two-second UI heartbeat while the shell is alive.
+    /// An explicit Stop disables it; a crash or a process that does not open its TCP port is restarted by RestartAsync.
+    /// At most three automatic restarts in ten minutes prevent an endless crash loop.</summary>
+    private async Task CheckTgProxyWatchdogAsync()
+    {
+        if (_tgProxyWatchdogBusy || _exiting || _captureMode || !_initialized) return;
+        var settings = _host.Bypass.Settings;
+        if (!settings.TgProxyWatchdogEnabled)
+        {
+            if (_tgProxyWatchdogWasEnabled)
+            {
+                _tgProxyWatchdogWasEnabled = false;
+                _tgProxyWatchdogPolicy.Reset();
+                _tgWatchdogUnhealthySinceUtc = null;
+            }
+            return;
+        }
+        var proxy = _host.TgWsProxy.GetState();
+        if (_host.TgWsProxy.RestartInProgress) { _tgWatchdogUnhealthySinceUtc = null; return; }
+        if (!_tgProxyWatchdogWasEnabled)
+        {
+            _tgProxyWatchdogWasEnabled = true;
+            _tgProxyWatchdogPolicy.Reset();
+            _tgWatchdogSeenStops = _host.TgWsProxy.ManagedStopCount;
+            _tgWatchdogUnhealthySinceUtc = null;
+        }
+        if (_tgWatchdogSeenStops != _host.TgWsProxy.ManagedStopCount)
+        {
+            _tgWatchdogSeenStops = _host.TgWsProxy.ManagedStopCount;
+            _tgWatchdogUnhealthySinceUtc = null;
+            if (!_host.TgWsProxy.LastManagedStopWasRestart)
+            {
+                DisableTgProxyWatchdog("Прокси остановлен вручную — сторож выключен и не будет запускать его снова.", "TELEGRAM", "Прокси остановлен вручную — сторож выключен и не будет запускать его снова.", "Прокси остановлен вручную. Сторож выключен и не станет запускать его снова.");
+                return;
+            }
+        }
+        if (proxy.ExternalInstanceRunning || !proxy.Installed || !proxy.ConfigOk || (!proxy.Running && proxy.PortBusyByOther))
+        {
+            _tgWatchdogUnhealthySinceUtc = null;
+            return;
+        }
+        bool healthy = proxy.Running && proxy.Listening;
+        if (healthy) { _tgWatchdogUnhealthySinceUtc = null; return; }
+        var now = DateTime.UtcNow;
+        if (_tgWatchdogUnhealthySinceUtc is null) { _tgWatchdogUnhealthySinceUtc = now; return; }
+        if (now - _tgWatchdogUnhealthySinceUtc.Value < TimeSpan.FromSeconds(4)) return;
+
+        var decision = _tgProxyWatchdogPolicy.Evaluate(enabled: true, healthy: false, externalInstance: false, now);
+        if (decision == TgProxyWatchdogDecision.GiveUp)
+        {
+            DisableTgProxyWatchdog($"Сторож остановлен: {TgProxyWatchdogPolicy.MaxRestarts} автоперезапуска за 10 минут не восстановили прокси. Проверьте журнал модуля.", "TELEGRAM", $"Сторож остановлен: {TgProxyWatchdogPolicy.MaxRestarts} автоперезапуска за 10 минут не восстановили прокси — проверьте журнал модуля.", "Прокси не восстановился после трёх автоматических перезапусков за 10 минут. Сторож выключен, подробности в журнале.");
+            return;
+        }
+        if (decision != TgProxyWatchdogDecision.Restart) return;
+
+        _tgProxyWatchdogBusy = true;
+        _tgProxyWatchdogPolicy.RecordRestart(now);
+        int attempt = _tgProxyWatchdogPolicy.AttemptsWithinWindow(now);
+        string missing = proxy.Running ? "процесс есть, но порт не слушается" : "процесс неожиданно завершился";
+        _host.Log.Warn("TELEGRAM", $"Сторож Telegram-прокси: {missing}. Автоматический перезапуск {attempt}/{TgProxyWatchdogPolicy.MaxRestarts}…");
+        try
+        {
+            var result = await _host.TgWsProxy.RestartAsync();
+            now = DateTime.UtcNow;
+            settings = _host.Bypass.Settings;
+            settings.LastTgProxyWatchdogUtc = now;
+            if (result.Ok)
+            {
+                var restored = _host.TgWsProxy.GetState();
+                settings.LastTgProxyWatchdogResult = $"Восстановлен автоматически ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts})";
+                _host.Store.Save(settings);
+                _host.Log.Success("TELEGRAM", $"Сторож Telegram-прокси: автоматически перезапущен · {restored.Endpoint} · PID {string.Join(",", restored.ProcessIds)}.");
+                try { _tray?.ShowBalloonTip(6000, "Telegram-прокси восстановлен", $"Прокси неожиданно остановился и был автоматически перезапущен сторожем ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts}).", Forms.ToolTipIcon.Info); } catch { }
+            }
+            else
+            {
+                settings.LastTgProxyWatchdogResult = $"Перезапуск {attempt}/{TgProxyWatchdogPolicy.MaxRestarts} не удался: {result.Message}";
+                _host.Store.Save(settings);
+                _host.Log.Warn("TELEGRAM", $"Сторож Telegram-прокси: перезапуск {attempt}/{TgProxyWatchdogPolicy.MaxRestarts} не удался: {result.Message}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _host.Log.Error("TELEGRAM", "Ошибка сторожа Telegram-прокси: " + ex.Message);
+            settings.LastTgProxyWatchdogUtc = DateTime.UtcNow;
+            settings.LastTgProxyWatchdogResult = "Ошибка сторожа: " + ex.Message;
+            _host.Store.Save(settings);
+        }
+        finally
+        {
+            _tgWatchdogUnhealthySinceUtc = DateTime.UtcNow;
+            _tgProxyWatchdogBusy = false;
+            if (!_exiting) UpdateShell();
+        }
+    }
+
+    private void DisableTgProxyWatchdog(string result, string logTag, string logMessage, string notice)
+    {
+        var settings = _host.Bypass.Settings;
+        settings.TgProxyWatchdogEnabled = false;
+        settings.LastTgProxyWatchdogUtc = DateTime.UtcNow;
+        settings.LastTgProxyWatchdogResult = result;
+        _host.Store.Save(settings);
+        _tgWatchdogUnhealthySinceUtc = null;
+        _host.Log.Info(logTag, logMessage);
+        try { _tray?.ShowBalloonTip(7000, "Сторож Telegram-прокси", notice, Forms.ToolTipIcon.Warning); } catch { }
+    }
+
+    /// <summary>The bypass availability watchdog is strictly opt-in. It runs only while this desktop process is alive.</summary>
     private void ConfigureWatchdog()
     {
         if (_exiting || !_initialized || _captureMode) return;
@@ -667,8 +781,9 @@ public partial class MainWindow : Window
             if (result.Ok)
             {
                 var pause = _host.Bypass.GetPauseInfo();
-                SetTrayNotice($"Пауза до {pause.ResumeAtLocalLabel} · обход включится автоматически", "Brush.Ok");
-                try { _tray?.ShowBalloonTip(6000, "Обход приостановлен", $"Пауза до {pause.ResumeAtLocalLabel}. После таймера обход возобновится автоматически, пока приложение открыто или в трее.", Forms.ToolTipIcon.Info); } catch { }
+                bool windowsTask = pause.WindowsTaskScheduled;
+                SetTrayNotice(windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление запланировано в Windows" : $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление только при открытом приложении", windowsTask ? "Brush.Ok" : "Brush.Warn");
+                try { _tray?.ShowBalloonTip(windowsTask ? 7000 : 6000, "Обход приостановлен", windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel}. Задание в планировщике Windows возобновит обход, даже если полностью закрыть Zapret Control. Пользователь должен оставаться в системе." : $"Пауза до {pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано: обход возобновится автоматически, только пока приложение открыто или в трее.", windowsTask ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
             }
             else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу: " + result.Message); }
         }

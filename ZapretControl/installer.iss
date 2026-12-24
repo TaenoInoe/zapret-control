@@ -1,7 +1,7 @@
-; Zapret Control 3.11.0 — Inno Setup 6
+; Zapret Control 3.12.0 — Inno Setup 6
 #define MyAppName "Zapret Control"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.11.0"
+  #define MyAppVersion "3.12.0"
 #endif
 #define MyAppPublisher "Taeno"
 #define MyAppExeName "ZapretControl.exe"
@@ -12,7 +12,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=3.11.0.0
+VersionInfoVersion=3.12.0.0
 VersionInfoCompany=Taeno
 VersionInfoCopyright=© 2026 Taeno
 VersionInfoProductName={#MyAppName}
@@ -67,6 +67,7 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM winws.exe /IM winws2.exe"; F
 Filename: "{sys}\sc.exe"; Parameters: "delete zapret"; Flags: runhidden; RunOnceId: "DeleteZapretService"
 Filename: "{sys}\reg.exe"; Parameters: "delete ""HKCU\Software\Microsoft\Windows\CurrentVersion\Run"" /v ZapretControl.TgWsProxy /f"; Flags: runhidden; RunOnceId: "RemoveTelegramProxyAutostart"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Zapret Control"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledAutostartTask"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Zapret Control - Resume Pause"" /F"; Flags: runhidden; RunOnceId: "RemoveScheduledPauseResumeTask"
 Filename: "{sys}\reg.exe"; Parameters: "delete ""HKCU\Software\Microsoft\Windows\CurrentVersion\Run"" /v ZapretControl /f"; Flags: runhidden; RunOnceId: "RemoveLegacyShellRunValue"
 
 [UninstallDelete]

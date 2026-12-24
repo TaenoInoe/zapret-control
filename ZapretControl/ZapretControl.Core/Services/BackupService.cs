@@ -229,6 +229,7 @@ public sealed class BackupService
         dst.WatchdogMinScorePercent = src.WatchdogMinScorePercent; dst.WatchdogGoodEngineId = src.WatchdogGoodEngineId;
         dst.WatchdogGoodStrategy = src.WatchdogGoodStrategy; dst.WatchdogGoodSinceUtc = src.WatchdogGoodSinceUtc;
         dst.LastWatchdogCheckUtc = src.LastWatchdogCheckUtc; dst.LastWatchdogResult = src.LastWatchdogResult;
+        dst.TgProxyWatchdogEnabled = src.TgProxyWatchdogEnabled;
         // Do not restore timestamps of diagnostics/update checks or first-run state from another machine.
     }
 

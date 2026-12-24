@@ -4,7 +4,7 @@ namespace ZapretControl;
 public sealed class AppHost
 {
     public const string AppName = "Zapret Control";
-    public const string AppVersion = "3.11.0";
+    public const string AppVersion = "3.12.0";
     public AppPaths Paths { get; }
     public LogService Log { get; }
     public EngineProvisioner Provisioner { get; }

@@ -24,6 +24,7 @@ public sealed class BypassController
     private readonly SettingsStore _store;
     private readonly EngineProvisioner _provisioner;
     private readonly EngineCatalog _catalog;
+    private readonly PauseResumeScheduler _pauseScheduler;
 
     public ServiceManager Service { get; } = new();
     public SemaphoreSlim Gate { get; } = new(1, 1);
@@ -37,6 +38,7 @@ public sealed class BypassController
         _store = store;
         _provisioner = provisioner;
         _catalog = catalog;
+        _pauseScheduler = new PauseResumeScheduler(paths, log);
         Settings = store.Load();
     }
 
@@ -92,12 +94,18 @@ public sealed class BypassController
             var stop = await StopCoreAsync(ct).ConfigureAwait(false);
             if (!stop.Ok) return OperationResult.Fail("Не удалось поставить обход на паузу: " + stop.Message);
             var until = DateTime.UtcNow.Add(duration);
+            _pauseScheduler.Cancel();
             BypassPausePolicy.Clear(Settings);
             Settings.BypassPauseUntilUtc = until;
             _store.Save(Settings);
-            _log.Info("ПАУЗА", $"Обход приостановлен до {until.ToLocalTime():dd.MM.yyyy HH:mm:ss}. После таймера приложение автоматически попробует возобновить его.");
+            _log.Info("ПАУЗА", $"Обход приостановлен до {until.ToLocalTime():dd.MM.yyyy HH:mm:ss}.");
+            var scheduled = _pauseScheduler.Schedule(until);
+            Settings.BypassPauseWindowsTaskScheduled = scheduled.Ok;
+            _store.Save(Settings);
             StateChanged?.Invoke();
-            return OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}.");
+            return scheduled.Ok
+                ? OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}. Автовозобновление запланировано в Windows — сработает, даже если полностью закрыть Zapret Control.")
+                : OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}. Автовозобновление при закрытом приложении не зарегистрировано; пока приложение открыто или в трее, оно возобновит обход само.");
         }
         finally { Gate.Release(); }
     }
@@ -110,6 +118,7 @@ public sealed class BypassController
         {
             var stop = await StopCoreAsync(ct).ConfigureAwait(false);
             if (!stop.Ok) return OperationResult.Fail("Не удалось поставить обход на паузу: " + stop.Message);
+            _pauseScheduler.Cancel();
             BypassPausePolicy.Clear(Settings);
             Settings.BypassPausedUntilReboot = true;
             Settings.BypassPauseBootId = BypassPausePolicy.CurrentBootId();
@@ -122,25 +131,43 @@ public sealed class BypassController
     }
 
     /// <summary>Called by the UI heartbeat after a pause expired. Clears the persisted pause and starts the active strategy once.</summary>
-    public async Task<OperationResult> ResumeExpiredPauseAsync(CancellationToken ct = default)
+    public Task<OperationResult> ResumeExpiredPauseAsync(CancellationToken ct = default) => ResumeExpiredCoreAsync(null, ct);
+
+    /// <summary>Entry point for the hidden --resume-pause process launched by Task Scheduler. The expected UTC ticks prevent a stale task
+    /// from overriding a pause that was cancelled, changed or rescheduled after this task was registered.</summary>
+    public async Task<OperationResult> ResumeScheduledPauseAsync(long expectedDeadlineUtcTicks, CancellationToken ct = default)
     {
         await Gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             var pause = GetPauseInfo();
-            if (!pause.IsExpired) return OperationResult.Fail("Пауза ещё не завершена.");
-            BypassPausePolicy.Clear(Settings);
-            _store.Save(Settings);
-            string reason = pause.Mode == BypassPauseMode.UntilReboot ? "Windows перезагружена" : "таймер паузы истёк";
-            _log.Info("ПАУЗА", $"{reason} — возобновляю обход автоматически.");
-            var (strategy, _) = ResolveActive();
-            if (strategy is null) { _log.Warn("ПАУЗА", "Автовозобновление невозможно: активная стратегия не найдена."); return OperationResult.Fail("Активная стратегия не найдена."); }
-            var res = await InstallCoreAsync(strategy, persist: true, autoStart: Settings.ServiceAutoStart, ct).ConfigureAwait(false);
-            if (res.Ok) _log.Success("ПАУЗА", $"Обход автоматически возобновлён после паузы · {strategy.FileName}.");
-            else _log.Warn("ПАУЗА", "Не удалось автоматически возобновить обход: " + res.Message);
-            return res;
+            if (pause.Mode != BypassPauseMode.Timed || pause.ResumeAtUtc?.Ticks != expectedDeadlineUtcTicks || !pause.IsExpired)
+            {
+                _log.Info("ПАУЗА", "Плановое задание Windows пропущено: срок паузы уже снят, изменён или ещё не наступил.");
+                return OperationResult.Good("Плановое возобновление не требуется.");
+            }
+            _log.Info("ПАУЗА", $"Сработало задание планировщика Windows для паузы до {pause.ResumeAtUtc.Value.ToLocalTime():dd.MM.yyyy HH:mm:ss}.");
+            return await ResumeExpiredCoreAsync(expectedDeadlineUtcTicks, ct).ConfigureAwait(false);
         }
         finally { Gate.Release(); }
+    }
+
+    private async Task<OperationResult> ResumeExpiredCoreAsync(long? scheduledTicks, CancellationToken ct)
+    {
+        var pause = GetPauseInfo();
+        if (!pause.IsExpired) return OperationResult.Fail("Пауза ещё не завершена.");
+        if (scheduledTicks is long expected && (pause.Mode != BypassPauseMode.Timed || pause.ResumeAtUtc?.Ticks != expected)) return OperationResult.Good("Плановое возобновление не требуется.");
+        BypassPausePolicy.Clear(Settings);
+        _store.Save(Settings);
+        _pauseScheduler.Cancel();
+        string reason = pause.Mode == BypassPauseMode.UntilReboot ? "Windows перезагружена" : "Таймер паузы истёк";
+        _log.Info("ПАУЗА", $"{reason} — возобновляю обход автоматически.");
+        var (strategy, _) = ResolveActive();
+        if (strategy is null) { _log.Warn("ПАУЗА", "Автовозобновление невозможно: активная стратегия не найдена."); return OperationResult.Fail("Активная стратегия не найдена."); }
+        var res = await InstallCoreAsync(strategy, persist: true, autoStart: Settings.ServiceAutoStart, ct).ConfigureAwait(false);
+        if (res.Ok) _log.Success("ПАУЗА", $"Обход автоматически возобновлён после паузы · {strategy.FileName}.");
+        else _log.Warn("ПАУЗА", "Не удалось автоматически возобновить обход: " + res.Message);
+        return res;
     }
 
     private bool IsOurImage(string imagePath)
@@ -192,6 +219,7 @@ public sealed class BypassController
                 Settings.ServiceAutoStart = auto;
             }
             bool pauseCleared = Settings.BypassPauseUntilUtc.HasValue || Settings.BypassPausedUntilReboot || Settings.BypassPauseBootId.Length > 0;
+            if (pauseCleared) _pauseScheduler.Cancel();
             BypassPausePolicy.Clear(Settings);
             if (persist || pauseCleared) _store.Save(Settings);
             _log.Success("ОБХОД", auto ? $"Служба запущена. Автозапуск Windows включён · {strategy.FileName}" : $"Служба запущена вручную · {strategy.FileName}");
@@ -215,6 +243,7 @@ public sealed class BypassController
             if (res.Ok)
             {
                 bool pauseCleared = Settings.BypassPauseUntilUtc.HasValue || Settings.BypassPausedUntilReboot || Settings.BypassPauseBootId.Length > 0;
+                if (pauseCleared) _pauseScheduler.Cancel();
                 BypassPausePolicy.Clear(Settings);
                 if (pauseCleared) _store.Save(Settings);
                 _log.Info("ОБХОД", "Обход остановлен вручную.");
@@ -284,12 +313,14 @@ public sealed class BypassController
                     return;
                 }
                 // Something outside the app already started the engine (manual SCM start, boot override). Running state wins.
+                _pauseScheduler.Cancel();
                 BypassPausePolicy.Clear(Settings);
                 _store.Save(Settings);
                 _log.Info("ПАУЗА", "Обход уже запущен внешним действием — сохранённая пауза снята.");
             }
             else if (pause.IsExpired)
             {
+                _pauseScheduler.Cancel();
                 BypassPausePolicy.Clear(Settings);
                 _store.Save(Settings);
                 _log.Info("ПАУЗА", pause.Mode == BypassPauseMode.UntilReboot ? "Windows перезагружена — пауза завершена, проверяю автозапуск." : "Таймер паузы истёк — проверяю автозапуск.");

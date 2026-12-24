@@ -1,7 +1,7 @@
 # Zapret Control
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.11.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.12.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,7 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.11.0
+## Features in 3.12.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -28,7 +28,13 @@ DPI-bypass engine**.
 - **Bypass pause with automatic resume.** From the tray menu pause for 15 minutes,
   1 hour or until Windows restarts. Timed deadlines survive an application restart.
   The overview shows the pause and a Continue button. While paused, autostart does not
-  bring the bypass back up; normal quit/exit still leaves the service and proxy running.
+  bring the bypass back up. A one-shot elevated Windows Task Scheduler job
+  `Zapret Control - Resume Pause` starts the installed EXE in a hidden revalidating
+  `--resume-pause` mode at the deadline, so a timed pause resumes **even after the GUI
+  is fully exited** while the PC is on and the user is logged in. Manual Continue, Stop
+  or a new pause cancels/replaces that job; stale jobs are ignored. A GUI heartbeat is
+  the fallback if task registration fails. Normal quit/exit still leaves the running
+  service and proxy alone.
 - **Themed tray icon and quick menu.** The icon is rendered at runtime from the active
   accent (including custom HEX), in sizes up to 64 px. Right-click opens a WPF quick
   panel with status, start/stop/continue, pause choices, Autotune, DNS, Telegram proxy,
@@ -41,6 +47,13 @@ DPI-bypass engine**.
   start/stop/restart, port selection, autostart, QR connection and optional Tailscale
   access from a phone. The official proxy keeps its own tray icon. It is a Telegram
   MTProto-over-WebSocket proxy, **not a general-purpose HTTP or HTTPS proxy**.
+- **Optional Telegram proxy watchdog.** Off by default. While Zapret Control is open
+  or in the tray it checks the managed process and its local TCP port; a crash or a
+  non-listening process is restarted automatically, logged and notified through the
+  tray. A rolling budget allows at most three restarts in ten minutes, after which
+  the watchdog disarms and asks you to inspect the log. A manual Stop disables the
+  watchdog on purpose; a manual restart is not a failure, and an external proxy is
+  never touched. It is not a separate Windows service.
 - **Optional availability watchdog.** Off by default. While the GUI is running it
   checks enabled targets periodically and, after repeated degradation, can return to a
   previously confirmed healthy strategy. Notifications are delivered through the tray.
@@ -117,9 +130,14 @@ of the EXE are different mechanisms.
 - DNS check measures Google/Cloudflare DoH endpoints and plain UDP from this PC. UDP/53
   may be blocked while DoH works; that is not considered a failure. Automatic/DHCP DNS
   reveals only the adapter setting, not the router's upstream resolver.
-- A timed pause resumes only while the shell is running (including tray). If it was fully
-  exited, the next launch checks the persisted deadline and resumes when due.
+- A timed pause normally uses a per-user interactive Task Scheduler job and resumes
+  with the GUI closed while that user is logged in. It cannot run at the deadline if
+  the computer is off, the user is signed out, or registration was refused; the GUI
+  heartbeat remains the fallback. A new pause replaces the job and stale jobs do nothing.
 - Availability watchdog is not a Windows service; it runs only while the shell runs.
+- The Telegram proxy watchdog also runs only while the shell runs. Manual Stop disarms
+  it; external proxies are never managed, and repeated crashes are capped at three
+  restarts per ten minutes to avoid a loop.
 - Antivirus may flag WinDivert. It is the genuine upstream Windows packet-capture driver
   used by Zapret. The wrapper is independent and not affiliated with Flowseal, bol-van,
   Telegram, Tailscale or other projects mentioned here.
