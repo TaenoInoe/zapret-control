@@ -1,13 +1,13 @@
 ﻿#Requires -Version 5.1
 <#
-    Zapret Control — публикация подписанного релиза в GitHub Releases.
+    Zapret Control Panel — публикация подписанного релиза в GitHub Releases.
 
     Подготовить манифест без сети:
-      .\publish-release.ps1 -Version 3.18.0 -Repo "TaenoInoe/zapret-control" -NotesFile notes.md -PrivateKeyPath <путь-вне-репозитория>
+      .\publish-release.ps1 -Version 3.19.0 -Repo "TaenoInoe/zapret-control-panel" -NotesFile notes.md -PrivateKeyPath <путь-вне-репозитория>
 
     Опубликовать (нужен токен владельца с Contents: Read and write):
       $env:GITHUB_TOKEN = "<токен владельца с правом Contents: Read and write>"
-      .\publish-release.ps1 -Version 3.18.0 -Repo "TaenoInoe/zapret-control" -NotesFile notes.md -PrivateKeyPath <путь-вне-репозитория> -Publish
+      .\publish-release.ps1 -Version 3.19.0 -Repo "TaenoInoe/zapret-control-panel" -NotesFile notes.md -PrivateKeyPath <путь-вне-репозитория> -Publish
 
     -Build сначала запускает build-release.ps1. Приватный ключ подписи НЕ хранится
     в публичном репозитории и в установщик никогда не попадает. Передайте его через
@@ -33,7 +33,7 @@ if ([string]::IsNullOrWhiteSpace($PrivateKeyPath)) {
     $PrivateKeyPath = $env:ZAPRET_SIGNING_KEY
 }
 if ([string]::IsNullOrWhiteSpace($PrivateKeyPath)) { throw "Укажите -PrivateKeyPath или ZAPRET_SIGNING_KEY. Приватный ключ подписи хранится только вне публичного репозитория." }
-if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Версия должна быть SemVer, например 3.18.0 или 3.18.0-beta.1" }
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Версия должна быть SemVer, например 3.19.0 или 3.19.0-beta.1" }
 if ($Repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "Репозиторий укажите как owner/repo (без https://github.com/)." }
 $installer = Join-Path $root "installer_output\ZapretControl_Setup_$Version.exe"
 if ($Build) { & (Join-Path $projectDir "build-release.ps1"); if ($LASTEXITCODE -ne 0) { throw "Сборка завершилась с ошибкой." } }
@@ -43,7 +43,7 @@ if ([string]::IsNullOrWhiteSpace($Notes) -and $NotesFile) {
     if (-not (Test-Path -LiteralPath $NotesFile)) { throw "Не найден файл описания изменений: $NotesFile" }
     $Notes = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $NotesFile).Path, [Text.Encoding]::UTF8)
 }
-if ([string]::IsNullOrWhiteSpace($Notes)) { $Notes = "Zapret Control $Version — подписанное обновление." }
+if ([string]::IsNullOrWhiteSpace($Notes)) { $Notes = "Zapret Control Panel $Version — подписанное обновление." }
 
 $licenseText = Join-Path $root "LICENSE"
 $noticeText = Join-Path $root "THIRD_PARTY_NOTICES.md"
@@ -99,7 +99,7 @@ Write-Host "Проверяю репозиторий $Repo…" -ForegroundColor C
 $repoInfo = Invoke-RestMethod -Uri $api -Headers $headers -Method Get -TimeoutSec 40
 if ($repoInfo.permissions -and -not $repoInfo.permissions.push) { throw "У токена нет права записи релизов в $Repo. Для публикации нужно Contents: Read and write." }
 $tag = "v$Version"
-$create = [ordered]@{ tag_name = $tag; name = "Zapret Control $Version"; body = $Notes.Trim(); draft = $true; prerelease = [bool]$Prerelease } | ConvertTo-Json -Depth 4 -Compress
+$create = [ordered]@{ tag_name = $tag; name = "Zapret Control Panel $Version"; body = $Notes.Trim(); draft = $true; prerelease = [bool]$Prerelease } | ConvertTo-Json -Depth 4 -Compress
 $existing = @(Invoke-RestMethod -Uri "$api/releases?per_page=100" -Headers $headers -Method Get -TimeoutSec 60)
 $published = $existing | Where-Object { $_.tag_name -eq $tag -and -not $_.draft } | Select-Object -First 1
 if ($published) { throw "Релиз $tag уже опубликован. Для нового релиза измените версию и соберите её." }

@@ -28,7 +28,7 @@ public partial class AboutView : UserControl
         catch (Exception ex)
         {
             _host.Log.Error("СПРАВКА", "Не удалось открыть Wiki: " + ex.Message);
-            UiTranslator.MsgBox("Не удалось открыть Wiki: " + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiTranslator.MsgBox("Не удалось открыть Wiki: " + ex.Message, "Zapret Control Panel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

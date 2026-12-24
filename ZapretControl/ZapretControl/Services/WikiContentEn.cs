@@ -9,7 +9,7 @@ public static class WikiContentEn
         {
             Title = "Getting started",
             Body = """
-Zapret Control is a clear control panel for **zapret-discord-youtube**. The application runs the selected strategy as a Windows service, helps you select a profile for your network, and manages lists of sites without manually editing the `.bat`.
+Zapret Control Panel is a clear control panel for **zapret-discord-youtube**. The application runs the selected strategy as a Windows service, helps you select a profile for your network, and manages lists of sites without manually editing the `.bat`.
 
 ## What you need
 - **Windows 10 or Windows 11 x64.** For DNS-over-HTTPS through system settings, you need Windows 11 or Server 2022 and later.
@@ -17,7 +17,7 @@ Zapret Control is a clear control panel for **zapret-discord-youtube**. The appl
 - **Internet.** It is needed for crawling and accessibility checks. Help and management work locally.
 
 ## First launch
-1. Open Zapret Control. The **Overview** screen will display the status of the service, autostart, DNS and kernel.
+1. Open Zapret Control Panel. The **Overview** screen will display the status of the service, autostart, DNS and kernel.
 2. If the bypass has not yet started, press the large power button labeled **“Enable”** or the **“Start Bypass”** button.
 3. The application will install the Windows service to start automatically and check the availability of targets. Green dots mean the service has responded.
 4. To add your bypass site, go to **Site Lists → Custom Domains** and add the address. The service will restart automatically.
@@ -53,7 +53,7 @@ The block at the bottom left shows the last check of the selected targets. Green
 On the right are transitions to auto-selection, DNS and log. The **Stop Bypass** button simply stops the service; the autorun setting does not change, and after the next login to Windows, the bypass starts again automatically.
 
 ## Pause by timer
-When bypass is running, the tray menu offers a pause of **15 minutes**, **1 hour**, or **until Windows restarts**. The timer is stored in `settings.json` as an absolute UTC time and survives application restarts: while the pause is active, the shell does not bring up the service. Additionally, the application creates a one-time Windows scheduler task **"Zapret Control - Resume Pause"** with elevated rights. At the appointed time, it silently launches the installed EXE with `--resume-pause <UTC ticks>`; the process checks the saved deadline, resumes the selected strategy and deletes the task. Therefore, **the timer will work even after completely exiting Zapret Control**, if the computer is turned on and the user is logged into Windows. If the application is still open, the normal status check also resumes the bypass and cancels the job. If a registration error occurs, a warning will appear, and auto-renewal will remain available only when the application is running or in the tray.Manually “Continue”, starting or stopping before the deadline cancels the task. A new pause replaces it; a task with an old deadline checks the deadline ticks and does nothing. Uninstalling the application also removes this task.
+When bypass is running, the tray menu offers a pause of **15 minutes**, **1 hour**, or **until Windows restarts**. The timer is stored in `settings.json` as an absolute UTC time and survives application restarts: while the pause is active, the shell does not bring up the service. Additionally, the application creates a one-time Windows scheduler task **"Zapret Control Panel - Resume Pause"** with elevated rights. At the appointed time, it silently launches the installed EXE with `--resume-pause <UTC ticks>`; the process checks the saved deadline, resumes the selected strategy and deletes the task. Therefore, **the timer will work even after completely exiting Zapret Control Panel**, if the computer is turned on and the user is logged into Windows. If the application is still open, the normal status check also resumes the bypass and cancels the job. If a registration error occurs, a warning will appear, and auto-renewal will remain available only when the application is running or in the tray.Manually “Continue”, starting or stopping before the deadline cancels the task. A new pause replaces it; a task with an old deadline checks the deadline ticks and does nothing. Uninstalling the application also removes this task.
 
 When paused, Review shows the **Paused Tour**, the return time, and the **Continue Tour** button. Manually starting, continuing, or choosing a different strategy removes the pause. A normal stop without a timer remains indefinite until the next manual start. The "until reboot" pause ends automatically in a new Windows session; The autostart of the service is preserved. Settings backups do not transfer the active pause timer to another computer.
 """
@@ -214,7 +214,7 @@ On the Review screen, the **Check Access** button triggers HTTPS requests to ena
 The **Settings** section controls autostart, window behavior, service, kernel updates and interface color.
 
 ## Launch and window
-- **Run shell on Windows login** - creates a `Zapret Control` scheduler task with the current user's login trigger, `RunLevel HighestAvailable`, interactive token and `--minimized` argument. This way, an application with an administrator manifest starts reliably without UAC and opens quietly in the tray. The obsolete `ZapretControl` entry in `HKCU\...\Run` is automatically removed the first time the fixed version is run. This option does not affect the bypass itself: the service is responsible for it.
+- **Run shell on Windows login** - creates a `Zapret Control Panel` scheduler task with the current user's login trigger, `RunLevel HighestAvailable`, interactive token and `--minimized` argument. This way, an application with an administrator manifest starts reliably without UAC and opens quietly in the tray. The obsolete `ZapretControl` entry in `HKCU\...\Run` is automatically removed the first time the fixed version is run. This option does not affect the bypass itself: the service is responsible for it.
 - **Launch window minimized to tray** - when autorunning, the window is not shown in the foreground.
 - **Closing the window - work in the tray** - the cross hides the window, the bypass continues to work. Full exit: right click on the tray icon → “Exit”.
 - **Minimize to tray along with window** - the “Minimize” button hides the window to tray.
@@ -253,7 +253,7 @@ Right-clicking the icon opens a compact app-style menu. Double clicking, as befo
 - a large button starts or stops the bypass; “Auto-selection” opens next to it;- the **"Protected DNS"** switch applies the selected profile (Google + Cloudflare by default) or returns the saved automatic settings. The real state is read from the adapter, not just from the settings; if a different profile is set on the PC, the signature indicates this;
 - the **“Telegram-proxy”** switch starts or stops the built-in tg-ws-proxy. When Tailscale is enabled, the signature shows the working address `100.x:1443`; the external proxy instance is not managed;
 - the **“Availability Guard”** switch duplicates the setting from the “Settings” section and is synchronized with it;
-- at the bottom - “Open Zapret Control” and “Exit”. Exit closes the shell, but the bypass service and the already running Telegram proxy continue to work.
+- at the bottom - “Open Zapret Control Panel” and “Exit”. Exit closes the shell, but the bypass service and the already running Telegram proxy continue to work.
 During the operation, the switches are locked, and the result is shown under the selected line. The menu closes by clicking outside the window or Esc. The theme is applied to the open menu immediately, without restarting.
 """
         },
@@ -261,7 +261,7 @@ During the operation, the switches are locked, and the result is shown under the
         {
             Title = "Service, autostart and recovery",
             Body = """
-The application creates a Windows service with the name **`zapret`**, display name "Zapret Control - Network Bypass" and startup type **Automatic** (`Start = 2`).
+The application creates a Windows service with the name **`zapret`**, display name "Zapret Control Panel - Network Bypass" and startup type **Automatic** (`Start = 2`).
 
 ## Why does the crawl now start on its own?
 The service is automatically started by the Service Manager when Windows boots, even before the user logs on. Failure recovery actions are configured for it: restart after 5, 15 and 60 seconds with a counter reset after a day. A graphical shell is not required for the bypass to work.
@@ -324,7 +324,7 @@ The application does not create or configure a proxy. It can enable DNS on the P
         {
             Title = "Telegram proxy (tg-ws-proxy)",
             Body = """
-The **Telegram proxy** section manages the official local MTProto proxy Flowseal, which is already built into Zapret Control. There is no need to download and install tg-ws-proxy separately.
+The **Telegram proxy** section manages the official local MTProto proxy Flowseal, which is already built into Zapret Control Panel. There is no need to download and install tg-ws-proxy separately.
 
 ## What is this
 This is a local bridge for **Telegram Desktop**: Telegram connects to `127.0.0.1:1443`, the proxy extracts the data center ID from the MTProto package and forwards traffic via WebSocket connections to Telegram data centers. MTProto encryption is preserved. For the basic mode, your own VPS or external proxy server is not needed. Some networks may require Cloudflare Proxy/Worker settings - this is a separate topic from the Flowseal documentation.
@@ -339,9 +339,9 @@ A proxy **does not replace zapret** and is not a VPN for the entire computer. It
 
 ## Start and stop
 1. Open **Telegram proxy** in the left menu.
-2. Click **Launch proxy**. Zapret Control will launch the official EXE with `--portable`, wait for the process to appear and open a local port. The first launch may take a few seconds.
+2. Click **Launch proxy**. Zapret Control Panel will launch the official EXE with `--portable`, wait for the process to appear and open a local port. The first launch may take a few seconds.
 3. The status will change to **“Proxy is running”**, the process PID and address `127.0.0.1:1443` will appear.
-4. **"Stop"** completely terminates the auxiliary process. **Restart** restarts it without exiting Zapret Control.
+4. **"Stop"** completely terminates the auxiliary process. **Restart** restarts it without exiting Zapret Control Panel.
 
 > While the proxy is running, the official Flowseal EXE adds its own icon to the system tray - this is a feature of the finished build. You can also manage proxies through its menu, but all basic actions are available on our page. The built-in component is a separate process and not a Windows service.
 
@@ -355,17 +355,17 @@ The **"QR code"** button next to "Copy link" opens a separate window with a blac
 ## Port and autoload
 - **Local port** defaults to `1443`. If it is busy, specify another free port from 1 to 65535 and click “Save”. If the proxy is already running, it will automatically restart on the new port. After changing the port, update the connection in Telegram: the old saved connection points to the previous port.
 - **Run with Windows** - a separate startup entry `ZapretControl.TgWsProxy` in `HKCU\...\Run` that runs the built-in EXE with `--portable`. It does not depend on autostart bypass and shell. When you uninstall the application, this entry is deleted. The enabled switch is saved in the registry and is valid the next time you log into Windows; The application also shows the confirmation of inclusion and auto-start status.
-- **Backup launch after login.** Usually the official tg-ws-proxy starts directly from the `Run` entry, even if the Zapret Control window is not open. If Windows or upstream does not start it for some reason, the autostarted shell instance (`--minimized`) checks for the presence of a proxy and, if necessary, picks it up itself, waiting for Tailscale to be ready. This only happens if the proxy autoload switch was previously enabled; manually launching a window without `--minimized` does not run the backup.
-- Closing Zapret Control or exiting the shell does not stop an already running tg-ws-proxy. To turn off a bridge, click Stop or select Quit from its tray icon.
+- **Backup launch after login.** Usually the official tg-ws-proxy starts directly from the `Run` entry, even if the Zapret Control Panel window is not open. If Windows or upstream does not start it for some reason, the autostarted shell instance (`--minimized`) checks for the presence of a proxy and, if necessary, picks it up itself, waiting for Tailscale to be ready. This only happens if the proxy autoload switch was previously enabled; manually launching a window without `--minimized` does not run the backup.
+- Closing Zapret Control Panel or exiting the shell does not stop an already running tg-ws-proxy. To turn off a bridge, click Stop or select Quit from its tray icon.
 
-## Telegram proxy guardIn the module settings there is a separate optional switch **“Telegram proxy guard”**, which is disabled by default. It is not associated with the bypass availability guard and does not change startup. While Zapret Control is open or minimized to tray, the guard monitors the managed process `TgWsProxy_windows` and its local TCP port. If a process terminates unexpectedly or exists but the port remains closed for more than a few seconds, the application restarts the proxy, writes an event to the log, and displays a notification in the tray. If the proxy was disabled when the guard was enabled, it will be started automatically.
+## Telegram proxy guardIn the module settings there is a separate optional switch **“Telegram proxy guard”**, which is disabled by default. It is not associated with the bypass availability guard and does not change startup. While Zapret Control Panel is open or minimized to tray, the guard monitors the managed process `TgWsProxy_windows` and its local TCP port. If a process terminates unexpectedly or exists but the port remains closed for more than a few seconds, the application restarts the proxy, writes an event to the log, and displays a notification in the tray. If the proxy was disabled when the guard was enabled, it will be started automatically.
 
-No more than three automatic restarts are allowed in 10 minutes. If they did not help, the watchman turns off and offers to check the log - there is no endless cycle of restarts. The manual **“Stop”** button (on the page or in the tray) intentionally turns off the guard and saves this in the settings: after it the proxy will not rise on its own. Manual "Restart", changing port and Tailscale are not considered a failure. An external tg-ws-proxy that the application did not launch does not terminate or restart the guard; The switch does not turn on for him. The watchman is part of the graphical shell: after completely exiting Zapret Control, it does not work. To autorun without a shell, use the separate “Run with Windows” setting.
+No more than three automatic restarts are allowed in 10 minutes. If they did not help, the watchman turns off and offers to check the log - there is no endless cycle of restarts. The manual **“Stop”** button (on the page or in the tray) intentionally turns off the guard and saves this in the settings: after it the proxy will not rise on its own. Manual "Restart", changing port and Tailscale are not considered a failure. An external tg-ws-proxy that the application did not launch does not terminate or restart the guard; The switch does not turn on for him. The watchman is part of the graphical shell: after completely exiting Zapret Control Panel, it does not work. To autorun without a shell, use the separate “Run with Windows” setting.
 
 ## Access from Tailscale: Telegram on your phone via PC
 If Tailscale is running on your computer, the proxy can be opened for other devices on your tailnet. Turn on the **"Access from Tailscale"** switch in the module settings. The application itself finds the IPv4 address of the Tailscale interface of the form `100.x.y.z`, changes the binding address to `0.0.0.0` so that the local connection `127.0.0.1` on the PC continues to work, and creates a rule for incoming Windows Firewall traffic.
 
-The firewall rule `Zapret Control - TG WS Proxy (Tailscale)` allows only the TCP proxy port, only the local Tailscale address of this PC, only the Tailscale interface and only remote addresses from the Tailscale `100.64.0.0/10` range. A regular local network/Internet does not open like that. Do not publish proxies through Tailscale Funnel and do not replace this rule with a generic port resolution.After enabling, the server address in the connection card and in the `tg://proxy` link changes to `100.x.y.z`. Click “Open in Telegram” on your PC or copy the link and transfer it to your phone. In mobile Telegram, a proxy will appear/synchronize with the Tailscale address of the PC - select it. The old entry `127.0.0.1:1443` on the phone points to the phone itself and is therefore not available; On PC it continues to work. The server, port and secret can also be entered manually in mobile Telegram.
+The firewall rule `Zapret Control Panel - TG WS Proxy (Tailscale)` allows only the TCP proxy port, only the local Tailscale address of this PC, only the Tailscale interface and only remote addresses from the Tailscale `100.64.0.0/10` range. A regular local network/Internet does not open like that. Do not publish proxies through Tailscale Funnel and do not replace this rule with a generic port resolution.After enabling, the server address in the connection card and in the `tg://proxy` link changes to `100.x.y.z`. Click “Open in Telegram” on your PC or copy the link and transfer it to your phone. In mobile Telegram, a proxy will appear/synchronize with the Tailscale address of the PC - select it. The old entry `127.0.0.1:1443` on the phone points to the phone itself and is therefore not available; On PC it continues to work. The server, port and secret can also be entered manually in mobile Telegram.
 
 What's important:
 - Tailscale must be enabled on the phone and access to this PC must be in the ACL of your tailnet. Usually tailnet by default allows connections to its nodes, but if the ACL is restrictive, allow the phone to proxy the TCP port to the PC.
@@ -376,15 +376,15 @@ What's important:
 - Mobile Telegram compatibility with tg-ws-proxy is not officially guaranteed (Flowseal describes Telegram Desktop); check on your connection. If the proxy does not work when zapret is enabled, check without bypass/with a different strategy.
 
 ## Privacy and diagnostics
-The secret is generated randomly when the configuration is first created and is stored only locally in `TgWsProxy_data\config.json`. It is not recorded in the Zapret Control log. It is shown masked in the interface; the full secret is only contained in the `tg://proxy` link that you copy or open. Do not post this link. The diagnostic report contains only the module version, installation/startup fact, port, PID and autostart - without a secret or link.
+The secret is generated randomly when the configuration is first created and is stored only locally in `TgWsProxy_data\config.json`. It is not recorded in the Zapret Control Panel log. It is shown masked in the interface; the full secret is only contained in the `tg://proxy` link that you copy or open. Do not post this link. The diagnostic report contains only the module version, installation/startup fact, port, PID and autostart - without a secret or link.
 
 ## Possible problems
 - **Port busy** — when starting or saving the port, the application will report this. Specify a free port or close the application that is occupying it.- **Another tg-ws-proxy detected** - The official binary allows only one instance per user. Close the other copy via its tray. Our shell never terminates someone else's process, only its own from `%APPDATA%\Zapret\tgws`.
 - **Telegram does not connect when zapret is enabled** - compatibility depends on the strategy and network. Stop the proxy and check Telegram without bypassing, then try another strategy. This is a local bridge bridge and not a guarantee for all providers.
 - **Module Log** - the button on the page opens `proxy.log`, created by the official EXE. There may be diagnostic information about connections, do not send the log to others.
-- **Update** of the built-in tg-ws-proxy is released only with the new version of Zapret Control: the shell compares SHA-256 at startup and replaces the old module with a new one from its installer.
+- **Update** of the built-in tg-ws-proxy is released only with the new version of Zapret Control Panel: the shell compares SHA-256 at startup and replaces the old module with a new one from its installer.
 
-© Development of tg-ws-proxy - Flowseal and project contributors, MIT license. Zapret Control does not change or repackage this binary, but provides a convenient control panel.
+© Development of tg-ws-proxy - Flowseal and project contributors, MIT license. Zapret Control Panel does not change or repackage this binary, but provides a convenient control panel.
 """
         },
         new()
@@ -394,14 +394,14 @@ The secret is generated randomly when the configuration is first created and is 
 **Updates** come from public GitHub Releases. The application requests a list of releases, downloads the signed manifest, verifies it with the built-in public key, and only then offers to install the new version. You don't need a GitHub account or token for this.
 
 ## Public channel
-The default repository is `TaenoInoe/zapret-control`. Open **Updates** and click **Check for Updates**, or wait for the daily background check at startup. There are no built-in tokens or other GitHub credentials in a public build: requests to the public API are anonymous.
+The default repository is `TaenoInoe/zapret-control-panel`. Open **Updates** and click **Check for Updates**, or wait for the daily background check at startup. There are no built-in tokens or other GitHub credentials in a public build: requests to the public API are anonymous.
 
 If you need a private repository or your own fork, the channel owner can issue you a fine-grained read-only token (`Contents: Read`). Enter it in the **Update Channel** card - the optional personal token will be stored via DPAPI and will be used for requests. For regular public releases, leave this field blank. The “Forget Token” button only deletes your personal token. If the repository field is cleared, automatic checks will not occur.
 
 1. Click **Check for Updates**. The application will request releases, select the most suitable one for SemVer, download the `zapret-update.json` manifest and check the RSA signature.
 2. If a new version is available, a "What's New" card will appear with a description from the author and installer size. Headings, lists, bold text, inline code, and Markdown links appear as a formatted document; HTML tags remain plain text. Click **Download and Install**.
 3. The installer is downloaded to `%APPDATA%\Zapret\control\updates\<version>`. The size and SHA-256 are checked against the signed manifest. If there is a mismatch, the file is deleted and will not run.
-4. After a successful check, the application closes, the installer quietly updates the program, and then Zapret Control opens in the new version. The crawl service continues to operate.
+4. After a successful check, the application closes, the installer quietly updates the program, and then Zapret Control Panel opens in the new version. The crawl service continues to operate.
 
 ## Automation and channels
 - **Check at startup** - no more than once every 24 hours. If there is a signed release, a notification will appear in the tray. A public channel works without a token.
@@ -421,7 +421,7 @@ If you need a private repository or your own fork, the channel owner can issue y
 
 ## For the author of the release
 1. Build the installer with the command `ZapretControl\build-release.ps1`.
-2. Prepare a signed manifest: `publish-release.ps1 -Version X.Y.Z -Repo "TaenoInoe/zapret-control" -NotesFile release-notes\notes.md -PrivateKeyPath <path-outside-repository>`. Without `-Publish` nothing is sent to the network.
+2. Prepare a signed manifest: `publish-release.ps1 -Version X.Y.Z -Repo "TaenoInoe/zapret-control-panel" -NotesFile release-notes\notes.md -PrivateKeyPath <path-outside-repository>`. Without `-Publish` nothing is sent to the network.
 3. To publish, set the `GITHUB_TOKEN` owner with `Contents: Read and write` permission in the environment variable and add `-Publish`. This token is needed only for issuance, it is not built into the application. The script creates a draft release, downloads the installer signed by `zapret-update.json` and license notices, then publishes the release.
 4. If the signing key is lost, already installed copies will not be able to verify future releases signed with the new key. Keep a backup copy of your private key in a secure place. If compromised, the key is changed along with the release of a new installer.
 
@@ -476,7 +476,7 @@ Conflict detection checks for running processes of known DPI crawlers (GoodbyeDP
         {
             Title = "About the application and authorship",
             Body = """
-**Zapret Control** is a native WPF application for Windows. The author and maintainer of the project is **Taeno**. The code, tests and documentation were developed with significant assistance from the AI ​​assistant **DeepSeek** under the direction of the author.
+**Zapret Control Panel** is a native WPF application for Windows. The author and maintainer of the project is **Taeno**. The code, tests and documentation were developed with significant assistance from the AI ​​assistant **DeepSeek** under the direction of the author.
 
 ## Author and AI assistant
 - **Taeno** is the author, owner, maintainer and copyright holder of the project. Setting objectives, selecting features and design, reviewing results, publishing decisions, and responsibility for releases.
@@ -488,7 +488,7 @@ Conflict detection checks for running processes of known DPI crawlers (GoodbyeDP
 - **Flowseal / zapret-discord-youtube** - sets of strategies, lists and official scripts. Built-in versions **2.0.0** and **1.9.9d**.
 - **bol-van** - original projects zapret and zapret2, engines `winws.exe` / `winws2.exe` and Lua scripts.
 - **basil00** - WinDivert driver, necessary for intercepting and filtering traffic in Windows.
-- Copyrights for kernels, lists, Lua libraries and WinDivert belong to their authors. Zapret Control is an independent shell and is not affiliated with them.
+- Copyrights for kernels, lists, Lua libraries and WinDivert belong to their authors. Zapret Control Panel is an independent shell and is not affiliated with them.
 
 ## Data and privacy
 - Settings, logs and list backups: `%APPDATA%\Zapret\control`.
@@ -496,9 +496,9 @@ Conflict detection checks for running processes of known DPI crawlers (GoodbyeDP
 - The application does not collect telemetry. Only requests for accessibility diagnostics, auto-selection checks, and a request for the latest release on GitHub using a button are sent to the network.
 
 ## Version
-**Zapret Control 3.18.0** installed. Help is built into the application and works without the Internet.
+**Zapret Control Panel 3.19.0** installed. Help is built into the application and works without the Internet.
 
-© 2026 Taeno · Zapret Control. DeepSeek is listed separately as an AI development assistant and is not the copyright holder.
+© 2026 Taeno · Zapret Control Panel. DeepSeek is listed separately as an AI development assistant and is not the copyright holder.
 """
         },
         new()
@@ -519,7 +519,7 @@ The application reads the Windows network profile name, the active physical adap
 One profile per network. For the currently active network, the **“Apply”** button is available. Applying a strategy only restarts the service if a different strategy is selected. The "revert to automatic" DNS policy now works with current network adapters. The Telegram profile does not manage the external proxy instance.
 
 ## Auto switch
-The switch is disabled by default. When enabled, when you log into a saved network, the application applies its profile once. An unfamiliar network doesn't change anything. Automation waits during the pause of bypass, auto-selection and busy operations. After manually “Continue”, the bypass starts, and the profile can be applied using the button. Auto-switching works while Zapret Control is open or minimized to tray.
+The switch is disabled by default. When enabled, when you log into a saved network, the application applies its profile once. An unfamiliar network doesn't change anything. Automation waits during the pause of bypass, auto-selection and busy operations. After manually “Continue”, the bypass starts, and the profile can be applied using the button. Auto-switching works while Zapret Control Panel is open or minimized to tray.
 
 ## Management
 The profile can be disabled (it will not be applied), enabled, overwritten with the currently selected settings, or deleted. Uninstalling does not change the current settings. The backup includes profile definitions and the autoswitch flag, but not past application results.
@@ -572,7 +572,7 @@ In the installation folder next to the GUI there is **`ZapretControl.Cli.exe`** 
 On the **Strategies** page, the **Share** and **Import** buttons allow you to transfer a single profile as `.zapret-profile.json`.
 
 ## Export
-Select a strategy and click Share. The file will contain the name, description, tags, kernel and exact version, number of profiles and extracted arguments `winws`/`winws2`, as well as SHA-256 arguments. The original `.bat`, comments, echo, local paths, private lists, settings, tokens and Telegram proxy secrets are not included. This is a single profile exchange, not a full backup and not a signed Zapret Control release.
+Select a strategy and click Share. The file will contain the name, description, tags, kernel and exact version, number of profiles and extracted arguments `winws`/`winws2`, as well as SHA-256 arguments. The original `.bat`, comments, echo, local paths, private lists, settings, tokens and Telegram proxy secrets are not included. This is a single profile exchange, not a full backup and not a signed Zapret Control Panel release.
 
 ## Import
 Select the strategy of the desired kernel and click “Import”. The format, schema version, exact match between the kernel and version, metadata sizes, SHA-256 arguments, and the absence of dangerous shell metacharacters are checked. It then shows a warning and a preview of the arguments. Only after confirmation is a separate file created with a name like `general (SHARED - name - hash).bat`.

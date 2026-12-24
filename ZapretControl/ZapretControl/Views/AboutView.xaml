@@ -30,16 +30,16 @@
                     </Border>
                     <StackPanel Grid.Column="1" Margin="20,0,18,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Zapret Control" FontFamily="{StaticResource Font.Display}" FontSize="31" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Zapret Control Panel" FontFamily="{StaticResource Font.Display}" FontSize="31" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}" VerticalAlignment="Center"/>
                             <Border Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="13,3,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="VersionBadge" Text="Версия 3.18.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}"/>
+                                <TextBlock x:Name="VersionBadge" Text="Версия 3.19.0" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Accent}"/>
                             </Border>
                             <Border Background="{StaticResource Brush.SurfaceAlt}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="7,3,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="WPF · .NET 10" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.Muted}"/>
                             </Border>
                         </StackPanel>
                         <TextBlock Text="Сетевой обход DPI, DNS, автоподбор и доверенные обновления." FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSoft}" Margin="0,7,0,0"/>
-                        <TextBlock Style="{StaticResource T.Body}" MaxWidth="660" HorizontalAlignment="Left" Margin="0,8,0,0" Text="Zapret Control — понятный пульт управления для zapret-discord-youtube. Запускает проверенное ядро как системную службу Windows, помогает подобрать стратегию под вашу сеть и добавляет сайты в списки без ручной правки файлов."/>
+                        <TextBlock Style="{StaticResource T.Body}" MaxWidth="660" HorizontalAlignment="Left" Margin="0,8,0,0" Text="Zapret Control Panel — понятный пульт управления для zapret-discord-youtube. Запускает проверенное ядро как системную службу Windows, помогает подобрать стратегию под вашу сеть и добавляет сайты в списки без ручной правки файлов."/>
                     </StackPanel>
                     <Button x:Name="BtnWiki" Grid.Column="2" Style="{StaticResource Button.Primary}" Height="46" Padding="19,0" VerticalAlignment="Center" Click="BtnWiki_Click" AutomationProperties.Name="Wiki по функциям">
                         <StackPanel Orientation="Horizontal">
@@ -126,7 +126,7 @@
                                     <TextBlock Text="Автор, мейнтейнер и правообладатель" FontSize="12" Foreground="{DynamicResource Brush.Accent}" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,14,0,0" TextWrapping="Wrap" Text="Zapret Control — авторская оболочка Taeno. Код, тесты и документация создавались при существенной помощи ИИ-ассистента DeepSeek. Ядра, стратегии и списки обхода принадлежат Flowseal, bol-van и сообществу."/>
+                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,14,0,0" TextWrapping="Wrap" Text="Zapret Control Panel — авторская оболочка Taeno. Код, тесты и документация создавались при существенной помощи ИИ-ассистента DeepSeek. Ядра, стратегии и списки обхода принадлежат Flowseal, bol-van и сообществу."/>
                             <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="12,10" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource T.Eyebrow}" FontSize="9" Foreground="{DynamicResource Brush.Accent}" Text="ИИ-АССИСТЕНТ РАЗРАБОТКИ"/>
@@ -135,7 +135,7 @@
                                 </StackPanel>
                             </Border>
                             <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,14,0,11"/>
-                            <TextBlock Text="© 2026 Taeno · Zapret Control" FontSize="11.5" Foreground="{StaticResource Brush.Muted}"/>
+                            <TextBlock Text="© 2026 Taeno · Zapret Control Panel" FontSize="11.5" Foreground="{StaticResource Brush.Muted}"/>
                         </StackPanel>
                     </Border>
 

@@ -1,12 +1,12 @@
 # AI Assistance Disclosure
 
-**Project:** Zapret Control  
+**Project:** Zapret Control Panel  
 **Author, maintainer and copyright holder:** Taeno ([@TaenoInoe](https://github.com/TaenoInoe))  
 **Last updated:** 2026-12-21
 
 ## Summary
 
-Zapret Control is a human-directed project. Generative AI was used as a development
+Zapret Control Panel is a human-directed project. Generative AI was used as a development
 assistant for a substantial part of the code, tests, documentation and release
 automation. The assistant is credited for its technical contribution, but it is not
 an author, maintainer, copyright holder, licensor or decision-maker for the project.
@@ -41,12 +41,12 @@ treated as a substitute for legal advice or a licence audit.
 Zapret engines, profiles and scripts, WinDivert, tg-ws-proxy and other third-party
 components remain the work of their respective authors and are distributed under
 their own licences and notices. AI assistance does not change their authorship or
-licensing terms. Zapret Control is an independent wrapper and is not affiliated with
+licensing terms. Zapret Control Panel is an independent wrapper and is not affiliated with
 or endorsed by those projects.
 
 ## Ownership and licensing
 
-Copyright in the original human-authored parts of Zapret Control and in the project
+Copyright in the original human-authored parts of Zapret Control Panel and in the project
 as a whole, to the extent protected by applicable law, is held by Taeno. DeepSeek is
 not a copyright holder or licensor. Nothing in this disclosure is a legal opinion or
 guarantee about the copyright status of any particular AI-assisted contribution;

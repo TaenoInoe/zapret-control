@@ -1,18 +1,18 @@
-# Zapret Control
+# Zapret Control Panel
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.18.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control Panel 3.19.0 — bypass overview" width="920">
 </div>
 
-[Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control-panel/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Zapret Control is a **free, open-source Windows desktop GUI** for managing the
+Zapret Control Panel is a **free, open-source Windows desktop GUI** for managing the
 Flowseal `zapret-discord-youtube` distribution and Zapret engines. It turns profiles,
 scripts and command-line options into a service, a tray application, diagnostics and
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.18.0
+## Features in 3.19.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -29,7 +29,7 @@ DPI-bypass engine**.
   1 hour or until Windows restarts. Timed deadlines survive an application restart.
   The overview shows the pause and a Continue button. While paused, autostart does not
   bring the bypass back up. A one-shot elevated Windows Task Scheduler job
-  `Zapret Control - Resume Pause` starts the installed EXE in a hidden revalidating
+  `Zapret Control Panel - Resume Pause` starts the installed EXE in a hidden revalidating
   `--resume-pause` mode at the deadline, so a timed pause resumes **even after the GUI
   is fully exited** while the PC is on and the user is logged in. Manual Continue, Stop
   or a new pause cancels/replaces that job; stale jobs are ignored. A GUI heartbeat is
@@ -47,7 +47,7 @@ DPI-bypass engine**.
   start/stop/restart, port selection, autostart, QR connection and optional Tailscale
   access from a phone. The official proxy keeps its own tray icon. It is a Telegram
   MTProto-over-WebSocket proxy, **not a general-purpose HTTP or HTTPS proxy**.
-- **Optional Telegram proxy watchdog.** Off by default. While Zapret Control is open
+- **Optional Telegram proxy watchdog.** Off by default. While Zapret Control Panel is open
   or in the tray it checks the managed process and its local TCP port; a crash or a
   non-listening process is restarted automatically, logged and notified through the
   tray. A rolling budget allows at most three restarts in ten minutes, after which
@@ -109,6 +109,11 @@ DPI-bypass engine**.
   The English catalog is embedded and works offline. English wording is
   machine-assisted with a technical glossary and may read less naturally than the
   original. The console CLI and log files remain Russian.
+- **Quick modes.** Overview has three personal one-click strategy shortcuts (Games,
+  Video, Minimum). Assign the currently active strategy to a slot, then start it
+  with one click through the normal Windows service; clear removes the shortcut.
+  Slots start unassigned and never auto-select a strategy. They change only the
+  strategy/service state — never DNS, Telegram, filters or network profiles.
 
 ## Install
 
@@ -117,7 +122,7 @@ changes, and internet access for the first start and updates. Windows DNS-over-H
 is fully available on Windows 11 / Server 2022 and newer; on Windows 10 the addresses
 can still be applied but DoH is not guaranteed.
 
-1. Download `ZapretControl_Setup_<version>.exe` from **[Releases](https://github.com/TaenoInoe/zapret-control/releases)**.
+1. Download `ZapretControl_Setup_<version>.exe` from **[Releases](https://github.com/TaenoInoe/zapret-control-panel/releases)**.
 2. Run the installer and follow the wizard. It installs the application, `LICENSE.txt`,
    `THIRD_PARTY_NOTICES.md` and the `LICENSES` directory.
 3. On first launch choose a strategy or run Autotune. The application provisions its
@@ -200,7 +205,7 @@ Upstream projects: [Flowseal/zapret-discord-youtube](https://github.com/Flowseal
 
 ## Support
 
-Zapret Control is free to use. There are no paid versions or paid features. Voluntary
+Zapret Control Panel is free to use. There are no paid versions or paid features. Voluntary
 donations support development only; they do not purchase the software, a licence, or
 guaranteed support. If you find it useful, you can optionally support the project on
 [Boosty](https://boosty.to/taeno/donate) or

@@ -32,7 +32,7 @@ public sealed class SupportReportService
         var stamp = DateTime.Now;
         string zipPath = Path.Combine(ReportsDir, $"ZapretControl-diagnostics-{stamp:yyyyMMdd-HHmmss}.zip");
         var sb = new StringBuilder();
-        sb.AppendLine($"Zapret Control — диагностический отчёт");
+        sb.AppendLine($"Zapret Control Panel — диагностический отчёт");
         sb.AppendLine($"Сформирован: {stamp:yyyy-MM-dd HH:mm:ss} (локальное время)");
         sb.AppendLine($"Версия приложения: {_appVersion}");
         sb.AppendLine($"ОС: {RuntimeInformation.OSDescription}");

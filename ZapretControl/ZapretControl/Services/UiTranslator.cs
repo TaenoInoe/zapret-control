@@ -46,6 +46,9 @@ public static class UiTranslator
         ["циан"]="Cyan", ["лайм"]="Lime", ["фиолетовый"]="Violet", ["голубой"]="Blue", ["янтарный"]="Amber", ["коралловый"]="Coral", ["розовый"]="Pink", ["свой цвет"]="Custom colour",
         ["расположение"]="Location", ["автоматически при входе в сеть"]="automatically when joining the network", ["Lua-профили"]="Lua profiles",
         ["Язык интерфейса переключён на English."]="Interface language switched to English.", ["Язык интерфейса переключён на русский."]="Interface language switched to Russian.",
+        ["БЫСТРЫЕ РЕЖИМЫ"]="QUICK MODES", ["Три персональных ярлыка стратегий. Назначьте на режим выбранную в «Стратегиях» активную стратегию; запуск использует обычную службу Windows и не меняет DNS, Telegram или профили сети."]="Three personal strategy shortcuts. Assign the currently active strategy from Strategies to a mode; starting it uses the normal Windows service and does not change DNS, Telegram or network profiles.",
+        ["ИГРЫ"]="GAMES", ["ВИДЕО"]="VIDEO", ["МИНИМУМ"]="MINIMUM", ["Запустить"]="Start", ["Назначить"]="Assign", ["Убрать назначение"]="Remove assignment", ["Назначенная стратегия"]="Assigned strategy",
+        ["Назначить активную стратегию из раздела «Стратегии»"]="Assign the active strategy from the Strategies page",
     };
     private static readonly Dictionary<string, string> ManualTemplates = new(StringComparer.Ordinal)
     {

@@ -6,12 +6,13 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ZapretControl.Cli</AssemblyName>
     <RootNamespace>ZapretControl.Cli</RootNamespace>
-    <Version>3.18.0</Version>
-    <FileVersion>3.18.0.0</FileVersion>
+    <Version>3.19.0</Version>
+    <FileVersion>3.19.0.0</FileVersion>
     <Company>Taeno</Company>
-    <Product>Zapret Control CLI</Product>
+    <Product>Zapret Control Panel CLI</Product>
+    <AssemblyTitle>Zapret Control Panel CLI</AssemblyTitle>
     <Copyright>Copyright © 2026 Taeno</Copyright>
-    <Description>Command-line companion for Zapret Control. Uses the same local settings and Windows service.</Description>
+    <Description>Command-line companion for Zapret Control Panel. Uses the same local settings and Windows service.</Description>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="..\ZapretControl.Core\ZapretControl.Core.csproj" /></ItemGroup>
 </Project>

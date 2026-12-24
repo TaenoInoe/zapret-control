@@ -42,7 +42,7 @@ public partial class App : Application
         try { Host = new AppHost(); }
         catch (Exception ex)
         {
-            UiTranslator.MsgBox("Не удалось запустить Zapret Control:\n\n" + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Error);
+            UiTranslator.MsgBox("Не удалось запустить Zapret Control Panel:\n\n" + ex.Message, "Zapret Control Panel", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
@@ -85,7 +85,7 @@ public partial class App : Application
         try { Host?.Log.Error("СБОЙ", e.Exception.ToString()); } catch { }
         try
         {
-            UiTranslator.MsgBox("Произошла ошибка интерфейса:\n\n" + e.Exception.Message + "\n\nПодробности сохранены в журнале.", "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiTranslator.MsgBox("Произошла ошибка интерфейса:\n\n" + e.Exception.Message + "\n\nПодробности сохранены в журнале.", "Zapret Control Panel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch { }
         e.Handled = true;

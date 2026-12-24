@@ -190,7 +190,7 @@ public sealed class ServiceManager
             // If the old registration is still being deleted, give SCM a moment to release it.
             for (int attempt = 0; attempt < 10; attempt++)
             {
-                svc = CreateServiceW(mgr, ServiceName, "Zapret Control — сетевой обход", SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS,
+                svc = CreateServiceW(mgr, ServiceName, "Zapret Control Panel — сетевой обход", SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS,
                     startType, SERVICE_ERROR_NORMAL, binaryPath, null, IntPtr.Zero, null, null, null);
                 if (svc != IntPtr.Zero) break;
                 int err = Marshal.GetLastWin32Error();
@@ -226,7 +226,7 @@ public sealed class ServiceManager
 
     private static void SetDescription(IntPtr svc)
     {
-        var desc = new SERVICE_DESCRIPTION { lpDescription = "Zapret Control — автоматический обход DPI для YouTube и Discord" };
+        var desc = new SERVICE_DESCRIPTION { lpDescription = "Zapret Control Panel — автоматический обход DPI для YouTube и Discord" };
         var ptr = Marshal.AllocHGlobal(Marshal.SizeOf<SERVICE_DESCRIPTION>());
         try { Marshal.StructureToPtr(desc, ptr, false); ChangeServiceConfig2W(svc, SERVICE_CONFIG_DESCRIPTION, ptr); }
         catch { }

@@ -58,7 +58,7 @@ public sealed class SelfUpdateService
         var result = new AppUpdateInfo { CurrentVersion = currentVersion, CheckedAtLocal = DateTime.Now };
         repo = (repo ?? "").Trim().Trim('/');
         token = NormalizeToken(token);
-        if (!IsValidRepo(repo)) { result.Message = "Укажите репозиторий в формате владелец/репозиторий, например TaenoInoe/zapret-control."; return result; }
+        if (!IsValidRepo(repo)) { result.Message = "Укажите репозиторий в формате владелец/репозиторий, например TaenoInoe/zapret-control-panel."; return result; }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(35));
         try
@@ -121,7 +121,7 @@ public sealed class SelfUpdateService
             result.Ok = true;
             result.HasUpdate = cmp > 0;
             result.LatestVersion = manifest.Version;
-            result.ReleaseName = best.Name.Length > 0 ? best.Name : $"Zapret Control {manifest.Version}";
+            result.ReleaseName = best.Name.Length > 0 ? best.Name : $"Zapret Control Panel {manifest.Version}";
             result.Notes = manifest.Notes;
             result.PublishedAt = manifest.PublishedAt.Length > 0 ? manifest.PublishedAt : best.PublishedAt;
             result.HtmlUrl = best.Url;

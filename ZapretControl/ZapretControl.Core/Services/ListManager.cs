@@ -73,8 +73,8 @@ public sealed class ListManager
             {
                 var dir = Path.Combine(e.RootPath, "lists");
                 Directory.CreateDirectory(dir);
-                EnsureFile(dir, "list-general-user.txt", "# Zapret Control: личные домены для обхода\n");
-                EnsureFile(dir, "list-exclude-user.txt", "# Zapret Control: личные домены-исключения\n");
+                EnsureFile(dir, "list-general-user.txt", "# Zapret Control Panel: личные домены для обхода\n");
+                EnsureFile(dir, "list-exclude-user.txt", "# Zapret Control Panel: личные домены-исключения\n");
                 EnsureFile(dir, "ipset-exclude-user.txt", "203.0.113.113/32\n");
             }
             catch (Exception ex) { _log?.Warn("СПИСКИ", $"Не удалось подготовить пользовательские списки {e.Name}: {ex.Message}"); }

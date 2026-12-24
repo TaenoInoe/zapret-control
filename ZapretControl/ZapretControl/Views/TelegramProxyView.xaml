@@ -8,7 +8,7 @@
             <StackPanel Grid.Row="0" Margin="0,0,0,18">
                 <TextBlock Style="{StaticResource T.Eyebrow}" Text="TELEGRAM · ВСТРОЕННЫЙ МОДУЛЬ"/>
                 <TextBlock Style="{StaticResource T.H1}" Text="Telegram-прокси" Margin="0,5,0,0"/>
-                <TextBlock Style="{StaticResource T.Subtitle}" Text="Локальный MTProto-мост Flowseal уже внутри Zapret Control. Запускайте, подключайте Telegram и останавливайте с одной страницы." Margin="0,5,0,0"/>
+                <TextBlock Style="{StaticResource T.Subtitle}" Text="Локальный MTProto-мост Flowseal уже внутри Zapret Control Panel. Запускайте, подключайте Telegram и останавливайте с одной страницы." Margin="0,5,0,0"/>
             </StackPanel>
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.08*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="0.92*"/></Grid.ColumnDefinitions>
@@ -85,11 +85,11 @@
                                 <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource Icon.Shield}" Stroke="{StaticResource Brush.Info}" StrokeThickness="1.65" StrokeLineJoin="Round" VerticalAlignment="Center"/>
                                 <TextBlock Style="{StaticResource T.H3}" Text="О встроенном компоненте" Margin="8,0,0,0"/>
                             </StackPanel>
-                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,10,0,0" TextWrapping="Wrap" Text="Оригинальный TgWsProxy_windows.exe v1.12.0 от Flowseal (лицензия MIT) встроен в Zapret Control без изменений. SHA-256 закреплён: 859575ce…84d67a. Он принимает трафик Telegram на 127.0.0.1, извлекает идентификатор дата-центра и передаёт данные через WebSocket-соединения Telegram."/>
+                            <TextBlock Style="{StaticResource T.Body}" FontSize="12.5" LineHeight="19" Margin="0,10,0,0" TextWrapping="Wrap" Text="Оригинальный TgWsProxy_windows.exe v1.12.0 от Flowseal (лицензия MIT) встроен в Zapret Control Panel без изменений. SHA-256 закреплён: 859575ce…84d67a. Он принимает трафик Telegram на 127.0.0.1, извлекает идентификатор дата-центра и передаёт данные через WebSocket-соединения Telegram."/>
                             <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="11" Padding="12,10" Margin="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Text="Один установщик — два процесса в трее" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSoft}"/>
-                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" Margin="0,4,0,0" TextWrapping="Wrap" Text="Пока прокси запущен, официальная сборка Flowseal показывает собственный значок рядом с часами. Это ограничение готового EXE. Запуск, остановка, порт и подключение управляются здесь, в Zapret Control."/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" Margin="0,4,0,0" TextWrapping="Wrap" Text="Пока прокси запущен, официальная сборка Flowseal показывает собственный значок рядом с часами. Это ограничение готового EXE. Запуск, остановка, порт и подключение управляются здесь, в Zapret Control Panel."/>
                                 </StackPanel>
                             </Border>
                             <TextBlock Style="{StaticResource T.Muted}" FontSize="11.8" LineHeight="18" Margin="0,10,0,0" TextWrapping="Wrap" Text="Прокси — отдельный локальный мост для Telegram. Он не заменяет zapret и может по-разному сочетаться с активными стратегиями обхода: если Telegram не подключается, сначала проверьте прокси без обхода или смените стратегию."/>
@@ -169,7 +169,7 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="Запускать вместе с Windows" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Отдельная автозагрузка только для Telegram-прокси. Не зависит от автозапуска Zapret Control и обхода."/>
+                                    <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Отдельная автозагрузка только для Telegram-прокси. Не зависит от автозапуска Zapret Control Panel и обхода."/>
                                 </StackPanel>
                 <CheckBox x:Name="AutoStartToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="AutoStartToggle_Changed" Unchecked="AutoStartToggle_Changed"/>
                 </Grid>
@@ -178,7 +178,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="Сторож Telegram-прокси" FontSize="13" FontWeight="SemiBold"/>
-                        <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Если встроенный прокси неожиданно завершится или перестанет слушать порт, автоматически перезапустить его. До 3 попыток за 10 минут. Работает, пока Zapret Control открыт или в трее. Ручная остановка выключает сторож."/>
+                        <TextBlock Style="{StaticResource T.Muted}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap" Text="Если встроенный прокси неожиданно завершится или перестанет слушать порт, автоматически перезапустить его. До 3 попыток за 10 минут. Работает, пока Zapret Control Panel открыт или в трее. Ручная остановка выключает сторож."/>
                     </StackPanel>
                     <CheckBox x:Name="TgProxyWatchdogToggle" Grid.Column="1" Style="{StaticResource Toggle}" VerticalAlignment="Center" Checked="TgProxyWatchdogToggle_Changed" Unchecked="TgProxyWatchdogToggle_Changed"/>
                 </Grid>

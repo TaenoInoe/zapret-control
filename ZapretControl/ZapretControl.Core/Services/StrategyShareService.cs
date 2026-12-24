@@ -63,7 +63,7 @@ public static class StrategyShareService
         document = null;
         if (string.IsNullOrWhiteSpace(json)) return OperationResult.Fail("Файл пуст.");
         if (Encoding.UTF8.GetByteCount(json) > 160000) return OperationResult.Fail("Файл слишком большой для одного профиля (лимит ~160 КБ).");
-        try { document = JsonSerializer.Deserialize<SharedStrategyDocument>(json, Json); } catch (JsonException) { return OperationResult.Fail("Это не корректный JSON-файл профиля Zapret Control."); }
+        try { document = JsonSerializer.Deserialize<SharedStrategyDocument>(json, Json); } catch (JsonException) { return OperationResult.Fail("Это не корректный JSON-файл профиля Zapret Control Panel."); }
         if (document is null) return OperationResult.Fail("Не удалось прочитать профиль.");
         if (document.Format != FormatName || document.FormatVersion != 1) return OperationResult.Fail("Неизвестный формат профиля. Нужен zapret-control-strategy версии 1.");
         if (!string.Equals(document.EngineId, target.Id, StringComparison.OrdinalIgnoreCase) || !string.Equals(document.EngineVersion, target.Version, StringComparison.OrdinalIgnoreCase)) return OperationResult.Fail($"Профиль предназначен для {document.EngineId} {document.EngineVersion}, а установлено ядро {target.Id} {target.Version}. Автоматически переносить параметры между поколениями winws небезопасно.");
@@ -81,7 +81,7 @@ public static class StrategyShareService
 
     public static string BuildLauncher(SharedStrategyDocument doc, EngineInfo engine)
     {
-        return $"@echo off\r\nrem Community strategy for {engine.Name} {engine.Version}. Imported by Zapret Control; this script is never executed by cmd.exe.\r\ncd /d \"%~dp0\"\r\n\"%BIN%{engine.ExecutableName}\" {doc.CommandArgs}\r\n";
+        return $"@echo off\r\nrem Community strategy for {engine.Name} {engine.Version}. Imported by Zapret Control Panel; this script is never executed by cmd.exe.\r\ncd /d \"%~dp0\"\r\n\"%BIN%{engine.ExecutableName}\" {doc.CommandArgs}\r\n";
     }
 
     public static OperationResult Import(string json, EngineInfo target, out string importedFile, out string importedName)

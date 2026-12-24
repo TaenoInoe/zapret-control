@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 <#
-    Zapret Control — воспроизводимая сборка.
+    Zapret Control Panel — воспроизводимая сборка.
     Использование:  powershell -NoProfile -ExecutionPolicy Bypass -File .\ZapretControl\build-release.ps1
 #>
 param(
@@ -19,7 +19,7 @@ $testsProj = Join-Path $projectDir "ZapretControl.Tests\ZapretControl.Tests.cspr
 $publishDir = Join-Path $root "dist\publish-win-x64"
 $distDir = Join-Path $root "dist"
 $installerDir = Join-Path $root "installer_output"
-$version = "3.18.0"
+$version = "3.19.0"
 
 function Step([string]$text) { Write-Host "`n=== $text ===" -ForegroundColor Cyan }
 

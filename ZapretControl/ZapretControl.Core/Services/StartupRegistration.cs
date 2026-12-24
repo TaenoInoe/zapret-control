@@ -43,7 +43,7 @@ public static class StartupRegistration
             if (enabled)
             {
                 if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
-                    return OperationResult.Fail("Не найден исполняемый файл Zapret Control для автозапуска: " + exePath);
+                    return OperationResult.Fail("Не найден исполняемый файл Zapret Control Panel для автозапуска: " + exePath);
                 var registered = ProcessRunner.RunPowerShellJsonAsync(BuildRegisterScript(exePath), 45000).GetAwaiter().GetResult();
                 if (!registered.Ok || !registered.Stdout.Contains("ZC_TASK_OK", StringComparison.Ordinal))
                     return OperationResult.Fail("Не удалось зарегистрировать задачу планировщика для автозапуска. " + Clean(registered));
@@ -92,7 +92,7 @@ $action=New-ScheduledTaskAction -Execute $exe -Argument '--minimized'
 $trigger=New-ScheduledTaskTrigger -AtLogOn -User $user
 $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 $settings=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Zapret Control - elevated tray autostart after user logon' -Force | Out-Null
+Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Zapret Control Panel - elevated tray autostart after user logon' -Force | Out-Null
 Write-Output 'ZC_TASK_OK'
 """;
     }

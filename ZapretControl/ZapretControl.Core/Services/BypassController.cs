@@ -104,7 +104,7 @@ public sealed class BypassController
             _store.Save(Settings);
             StateChanged?.Invoke();
             return scheduled.Ok
-                ? OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}. Автовозобновление запланировано в Windows — сработает, даже если полностью закрыть Zapret Control.")
+                ? OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}. Автовозобновление запланировано в Windows — сработает, даже если полностью закрыть Zapret Control Panel.")
                 : OperationResult.Good($"Пауза до {until.ToLocalTime():HH:mm}. Автовозобновление при закрытом приложении не зарегистрировано; пока приложение открыто или в трее, оно возобновит обход само.");
         }
         finally { Gate.Release(); }

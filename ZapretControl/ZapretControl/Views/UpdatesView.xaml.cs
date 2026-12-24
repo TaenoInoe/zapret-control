@@ -98,7 +98,7 @@ public partial class UpdatesView : UserControl
         string repo = RepoBox.Text.Trim().Trim('/');
         if (repo.Length > 0 && !SelfUpdateService.IsValidRepo(repo))
         {
-            ShowFeedback("Укажите репозиторий в формате владелец/название, например TaenoInoe/zapret-control. Без пробелов и ссылки.", "Brush.Danger", SourceFeedback);
+            ShowFeedback("Укажите репозиторий в формате владелец/название, например TaenoInoe/zapret-control-panel. Без пробелов и ссылки.", "Brush.Danger", SourceFeedback);
             return;
         }
         string token = TokenBox.Password.Trim();
@@ -286,7 +286,7 @@ public partial class UpdatesView : UserControl
         BtnInstall.IsEnabled = false;
         UpdateFeedback.Visibility = Visibility.Collapsed;
         ReleaseCard.Visibility = Visibility.Collapsed;
-        StatusTitle.Text = $"Скачиваю Zapret Control {_info.LatestVersion}…";
+        StatusTitle.Text = $"Скачиваю Zapret Control Panel {_info.LatestVersion}…";
         StatusTitle.Foreground = Res("Brush.Accent");
         StatusMessage.Text = "После загрузки проверю размер и SHA-256. Неподходящий файл будет удалён и не запустится.";
         StatusMessage.Foreground = Res("Brush.TextSoft");

@@ -100,7 +100,7 @@ public partial class JournalView : UserControl
         {
             var dlg = new SaveFileDialog
             {
-                Title = "Сохранить журнал Zapret Control",
+                Title = "Сохранить журнал Zapret Control Panel",
                 FileName = $"ZapretControl-журнал-{DateTime.Now:yyyyMMdd-HHmm}.txt",
                 Filter = "Текстовый файл (*.txt)|*.txt|Все файлы (*.*)|*.*",
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

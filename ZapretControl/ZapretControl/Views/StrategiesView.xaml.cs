@@ -189,7 +189,7 @@ public partial class StrategiesView : UserControl
         if (engine is null) { Feedback("Ядро стратегии не найдено.", "Brush.Danger"); return; }
         var exported = StrategyShareService.Export(s, engine, out string json);
         if (!exported.Ok) { Feedback(exported.Message, "Brush.Danger"); return; }
-        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Поделиться стратегией Zapret Control", Filter = "Профиль Zapret Control (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", DefaultExt = ".zapret-profile.json", AddExtension = true, OverwritePrompt = true, FileName = Path.GetFileNameWithoutExtension(s.FileName) + ".zapret-profile.json" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Поделиться стратегией Zapret Control Panel", Filter = "Профиль Zapret Control Panel (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", DefaultExt = ".zapret-profile.json", AddExtension = true, OverwritePrompt = true, FileName = Path.GetFileNameWithoutExtension(s.FileName) + ".zapret-profile.json" };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -205,7 +205,7 @@ public partial class StrategiesView : UserControl
         if (_busy || _selected is null) return;
         var engine = _host.Bypass.Engines.FirstOrDefault(x => x.Id.Equals(_selected.EngineId, StringComparison.OrdinalIgnoreCase));
         if (engine is null) { Feedback("Ядро выбранной стратегии не найдено.", "Brush.Danger"); return; }
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Импортировать профиль сообщества", Filter = "Профиль Zapret Control (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", CheckFileExists = true, Multiselect = false };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Импортировать профиль сообщества", Filter = "Профиль Zapret Control Panel (*.zapret-profile.json)|*.zapret-profile.json|JSON (*.json)|*.json", CheckFileExists = true, Multiselect = false };
         if (dlg.ShowDialog() != true) return;
         try
         {

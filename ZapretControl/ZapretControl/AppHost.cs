@@ -3,8 +3,8 @@ namespace ZapretControl;
 /// <summary>Composition root shared by all views. UI stays deliberately thin: every action is in Core.</summary>
 public sealed class AppHost
 {
-    public const string AppName = "Zapret Control";
-    public const string AppVersion = "3.18.0";
+    public const string AppName = "Zapret Control Panel";
+    public const string AppVersion = "3.19.0";
     public AppPaths Paths { get; }
     public LogService Log { get; }
     public EngineProvisioner Provisioner { get; }

@@ -30,7 +30,7 @@ public sealed class PauseResumeScheduler
         try
         {
             string exe = string.IsNullOrWhiteSpace(_exeOverride) ? _paths.ExePath : _exeOverride!;
-            if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe)) return OperationResult.Fail("Не найден исполняемый файл Zapret Control для планировщика.");
+            if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe)) return OperationResult.Fail("Не найден исполняемый файл Zapret Control Panel для планировщика.");
             var r = ProcessRunner.RunPowerShellJsonAsync(BuildRegisterScript(exe, deadlineUtc.ToUniversalTime()), 30000).GetAwaiter().GetResult();
             if (!r.Ok || !r.Stdout.Contains("ZC_RESUME_TASK_OK", StringComparison.Ordinal))
             {
@@ -39,7 +39,7 @@ public sealed class PauseResumeScheduler
                 _log.Warn("ПАУЗА", "Не удалось зарегистрировать задание планировщика для автопродолжения без приложения: " + detail);
                 return OperationResult.Fail("Планировщик Windows не принял задание автопродолжения: " + detail);
             }
-            _log.Info("ПАУЗА", $"Задание Windows «{TaskName}» зарегистрировано на {deadlineUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss}. Таймер сработает даже после полного выхода из Zapret Control, пока пользователь вошёл в Windows.");
+            _log.Info("ПАУЗА", $"Задание Windows «{TaskName}» зарегистрировано на {deadlineUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss}. Таймер сработает даже после полного выхода из Zapret Control Panel, пока пользователь вошёл в Windows.");
             return OperationResult.Good("Автовозобновление запланировано в планировщике Windows.");
         }
         catch (Exception ex)
@@ -86,7 +86,7 @@ $action=New-ScheduledTaskAction -Execute $exe -Argument {{Quote(argument)}}
 $trigger=New-ScheduledTaskTrigger -Once -At $at
 $principal=New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 $settings=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Zapret Control - one-shot automatic resume after a timed bypass pause' -Force | Out-Null
+Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Zapret Control Panel - one-shot automatic resume after a timed bypass pause' -Force | Out-Null
 Write-Output 'ZC_RESUME_TASK_OK'
 """;
     }

@@ -18,7 +18,7 @@ public partial class WikiWindow : Window
     {
         InitializeComponent();
         ArticlesList.ItemsSource = _filtered;
-        FooterLeft.Text = $"© 2026 Taeno · Zapret Control {AppHost.AppVersion} · встроенная справка, работает без интернета";
+        FooterLeft.Text = $"© 2026 Taeno · Zapret Control Panel {AppHost.AppVersion} · встроенная справка, работает без интернета";
         _updating = true;
         foreach (var article in _all) _filtered.Add(article);
         _updating = false;

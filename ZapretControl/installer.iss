@@ -1,7 +1,7 @@
-; Zapret Control 3.18.0 — Inno Setup 6
-#define MyAppName "Zapret Control"
+; Zapret Control Panel 3.19.0 — Inno Setup 6
+#define MyAppName "Zapret Control Panel"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.18.0"
+  #define MyAppVersion "3.19.0"
 #endif
 #define MyAppPublisher "Taeno"
 #define MyAppExeName "ZapretControl.exe"
@@ -12,12 +12,12 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=3.18.0.0
+VersionInfoVersion=3.19.0.0
 VersionInfoCompany=Taeno
 VersionInfoCopyright=© 2026 Taeno
 VersionInfoProductName={#MyAppName}
 VersionInfoProductTextVersion={#MyAppVersion}
-VersionInfoDescription=Zapret Control — сетевой обход DPI для Windows
+VersionInfoDescription=Zapret Control Panel — сетевой обход DPI для Windows
 DefaultDirName={autopf}\ZapretControl
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes

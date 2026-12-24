@@ -55,7 +55,7 @@ public sealed class StrategyVariantGenerator
     {
         var sb = new StringBuilder();
         sb.Append("@echo off\r\nchcp 65001 > nul\r\n");
-        sb.Append(":: Zapret Control — автоматически собранный вариант (").Append(label.Replace("\r", " ").Replace("\n", " ")).Append(")\r\n");
+        sb.Append(":: Zapret Control Panel — автоматически собранный вариант (").Append(label.Replace("\r", " ").Replace("\n", " ")).Append(")\r\n");
         sb.Append("cd /d \"%~dp0\"\r\n");
         sb.Append("set \"BIN=%~dp0bin\\\"\r\nset \"LISTS=%~dp0lists\\\"\r\n");
         if (engine.Kind == EngineKind.Modern) sb.Append("set \"LUA=%~dp0lua\\\"\r\n");

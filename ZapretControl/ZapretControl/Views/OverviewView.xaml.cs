@@ -4,6 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using ZapretControl.Core.Models;
+using ZapretControl.Core.Services;
 using ZapretControl.Services;
 
 namespace ZapretControl.Views;
@@ -15,6 +17,7 @@ public partial class OverviewView : UserControl
     private bool _busy;
     private bool _diagBusy;
     private bool _dnsBusy;
+    private bool _modeBusy;
     private bool _orbAnimating;
     private BypassStatus _status = new();
     private DnsStatus _dns = new();
@@ -37,6 +40,7 @@ public partial class OverviewView : UserControl
     public async Task OnShownAsync()
     {
         ApplyStatus(_host.Bypass.GetStatus());
+        RefreshQuickModes();
         var dnsTask = RefreshDnsAsync();
         if (_diagRows.Count == 0 && !_diagBusy) await RunDiagnosticsAsync();
         await dnsTask;
@@ -302,4 +306,64 @@ public partial class OverviewView : UserControl
     private void GoDns_Click(object sender, RoutedEventArgs e) => DnsRequested?.Invoke();
     private void GoAutotune_Click(object sender, RoutedEventArgs e) => AutotuneRequested?.Invoke();
     private void GoJournal_Click(object sender, RoutedEventArgs e) => JournalRequested?.Invoke();
+
+    private void RefreshQuickModes()
+    {
+        var settings = _host.Bypass.Settings;
+        var installed = _host.Bypass.ScanStrategies();
+        foreach (var (slot, label, button) in new[] { ("games", ModeGamesStrategy, BtnModeGamesApply), ("video", ModeVideoStrategy, BtnModeVideoApply), ("minimum", ModeMinimumStrategy, BtnModeMinimumApply) })
+        {
+            var stored = QuickModePolicy.Find(settings, slot);
+            var found = QuickModePolicy.Resolve(settings, slot, installed);
+            label.Text = stored is null ? Localizer.T("modes.unassigned") : found?.DisplayName ?? Localizer.T("modes.unavailable", stored.StrategyFileName);
+            label.Foreground = Res(found is not null ? "Brush.Text" : "Brush.Muted");
+            button.IsEnabled = found is not null && !_modeBusy && !_busy;
+        }
+    }
+
+    private void ModeAssign_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modeBusy || sender is not FrameworkElement { Tag: string slot }) return;
+        var settings = _host.Bypass.Settings;
+        var strategy = _host.Bypass.ScanStrategies().FirstOrDefault(s => s.IsActive && s.EngineId.Equals(settings.ActiveEngineId, StringComparison.OrdinalIgnoreCase) && s.FileName.Equals(settings.ActiveStrategy, StringComparison.OrdinalIgnoreCase))
+            ?? _host.Bypass.ScanStrategies().FirstOrDefault(s => s.EngineId.Equals(settings.ActiveEngineId, StringComparison.OrdinalIgnoreCase) && s.FileName.Equals(settings.ActiveStrategy, StringComparison.OrdinalIgnoreCase));
+        if (strategy is null) { Feedback(Localizer.T("modes.needActive"), "Brush.Warn"); return; }
+        var engine = _host.Bypass.Engines.FirstOrDefault(x => x.Id.Equals(strategy.EngineId, StringComparison.OrdinalIgnoreCase));
+        if (engine is null) { Feedback(Localizer.T("modes.noSource"), "Brush.Warn"); return; }
+        var r = QuickModePolicy.Assign(settings, slot, engine, strategy);
+        if (!r.Ok) { Feedback(r.Message, "Brush.Danger"); return; }
+        _host.Store.Save(settings);
+        _host.Log.Info("РЕЖИМЫ", Localizer.IsEnglish ? $"Quick mode “{Localizer.T("mode." + slot)}” assigned to {strategy.FileName} ({engine.Id})." : $"Быстрому режиму «{Localizer.T("mode." + slot)}» назначена стратегия {strategy.FileName} ({engine.Id}).");
+        RefreshQuickModes();
+        Feedback(Localizer.T("modes.assigned", Localizer.T("mode." + slot), strategy.DisplayName), "Brush.Ok");
+    }
+
+    private async void ModeApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modeBusy || _busy || sender is not FrameworkElement { Tag: string slot }) return;
+        var settings = _host.Bypass.Settings; var installed = _host.Bypass.ScanStrategies(); var strategy = QuickModePolicy.Resolve(settings, slot, installed);
+        if (strategy is null) { RefreshQuickModes(); Feedback(Localizer.T("modes.unavailable", QuickModePolicy.Find(settings, slot)?.StrategyFileName ?? "—"), "Brush.Warn"); return; }
+        _modeBusy = true; RefreshQuickModes(); ModeFeedback.Visibility = Visibility.Collapsed;
+        try
+        {
+            var status = _host.Bypass.GetStatus();
+            if (status.Running && settings.ActiveEngineId.Equals(strategy.EngineId, StringComparison.OrdinalIgnoreCase) && settings.ActiveStrategy.Equals(strategy.FileName, StringComparison.OrdinalIgnoreCase))
+            { QuickModePolicy.MarkUsed(settings, slot); _host.Store.Save(settings); Feedback(Localizer.T("modes.running", Localizer.T("mode." + slot)), "Brush.Ok"); return; }
+            var r = await _host.Bypass.StartAsync(strategy, true, settings.ServiceAutoStart);
+            if (r.Ok) { QuickModePolicy.MarkUsed(settings, slot); _host.Store.Save(settings); _host.Log.Success("РЕЖИМЫ", Localizer.IsEnglish ? $"Quick mode “{Localizer.T("mode." + slot)}” started {strategy.FileName}." : $"Быстрый режим «{Localizer.T("mode." + slot)}» запустил {strategy.FileName}."); Feedback(Localizer.T("modes.started", Localizer.T("mode." + slot), strategy.DisplayName), "Brush.Ok"); }
+            else Feedback(Localizer.T("modes.failed", r.Message), "Brush.Danger");
+            ApplyStatus(_host.Bypass.GetStatus());
+        }
+        catch (Exception ex) { _host.Log.Error("РЕЖИМЫ", (Localizer.IsEnglish ? "Quick mode start failed: " : "Ошибка запуска быстрого режима: ") + ex.Message); Feedback(Localizer.T("modes.failed", ex.Message), "Brush.Danger"); }
+        finally { _modeBusy = false; RefreshQuickModes(); }
+    }
+
+    private void ModeClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modeBusy || sender is not FrameworkElement { Tag: string slot }) return;
+        var settings = _host.Bypass.Settings;
+        if (!QuickModePolicy.Clear(settings, slot)) { Feedback(Localizer.T("modes.nothingToClear"), "Brush.Muted"); return; }
+        _host.Store.Save(settings); _host.Log.Info("РЕЖИМЫ", Localizer.IsEnglish ? $"Quick mode “{Localizer.T("mode." + slot)}” assignment removed." : $"Назначение быстрого режима «{Localizer.T("mode." + slot)}» удалено.");
+        RefreshQuickModes(); Feedback(Localizer.T("modes.cleared", Localizer.T("mode." + slot)), "Brush.Ok");
+    }
 }

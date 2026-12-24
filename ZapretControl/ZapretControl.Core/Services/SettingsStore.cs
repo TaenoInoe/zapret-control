@@ -81,8 +81,9 @@ public sealed class SettingsStore
 
     public static void Normalize(AppSettings s)
     {
-        s.SchemaVersion = 10;
+        s.SchemaVersion = 11;
         s.UiLanguage = string.Equals(s.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
+        s.QuickModes = (s.QuickModes ?? new()).Where(m => m is not null && QuickModePolicy.Slots.Contains(m.Slot) && !string.IsNullOrWhiteSpace(m.EngineId) && !string.IsNullOrWhiteSpace(m.StrategyFileName)).GroupBy(m => m.Slot).Select(g => g.Last()).ToList();
         if (s.Targets is null || s.Targets.Count == 0) s.Targets = DefaultTargets.Create();
         if (string.IsNullOrWhiteSpace(s.DnsPreset)) s.DnsPreset = "google-cloudflare";
         if (string.IsNullOrWhiteSpace(s.ActiveStrategy)) s.ActiveStrategy = "general (AUTO-BEST-2).bat";

@@ -60,7 +60,7 @@ public partial class TelegramProxyView : UserControl
         if (!st.Installed)
         {
             ProxyStatusTitle.Text = "Модуль не установлен";
-            ProxyStatusSubtitle.Text = "Встроенный бинарник не распакован. Перезапустите Zapret Control или проверьте журнал.";
+            ProxyStatusSubtitle.Text = "Встроенный бинарник не распакован. Перезапустите Zapret Control Panel или проверьте журнал.";
             ProxyStatusDot.Fill = Res("Brush.Danger");
             StatusCard.Background = Res("Brush.HeroIdle");
         }
@@ -300,7 +300,7 @@ public partial class TelegramProxyView : UserControl
         if (enabled && (st.ExternalInstanceRunning || !st.Installed || !st.ConfigOk))
         {
             _sync = true; TgProxyWatchdogToggle.IsChecked = false; _sync = false;
-            string reason = st.ExternalInstanceRunning ? "Сейчас работает внешний экземпляр tg-ws-proxy. Сторож управляет только встроенным прокси." : !st.Installed ? "Встроенный прокси ещё не распакован. Запустите Zapret Control или проверьте журнал." : "Конфигурация прокси некорректна. Сохраните порт заново, затем включите сторожа.";
+            string reason = st.ExternalInstanceRunning ? "Сейчас работает внешний экземпляр tg-ws-proxy. Сторож управляет только встроенным прокси." : !st.Installed ? "Встроенный прокси ещё не распакован. Запустите Zapret Control Panel или проверьте журнал." : "Конфигурация прокси некорректна. Сохраните порт заново, затем включите сторожа.";
             ShowFeedback(SettingsFeedback, reason, "Brush.Danger");
             return;
         }

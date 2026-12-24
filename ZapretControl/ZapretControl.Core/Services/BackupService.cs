@@ -72,7 +72,7 @@ public sealed class BackupService
             var manifest = new BackupManifest
             {
                 Format = CurrentFormat, AppVersion = typeof(BackupService).Assembly.GetName().Version?.ToString(3) ?? "",
-                CreatedUtc = DateTime.UtcNow, Note = "Zapret Control: настройки, списки, стратегии и переключатели. Без токенов и секретов.",
+                CreatedUtc = DateTime.UtcNow, Note = "Zapret Control Panel: настройки, списки, стратегии и переключатели. Без токенов и секретов.",
             };
             using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
             {
@@ -144,7 +144,7 @@ public sealed class BackupService
             using (var zip = ZipFile.OpenRead(archivePath))
             {
                 var entries = zip.Entries.ToDictionary(e => e.FullName.Replace('\\', '/'), StringComparer.OrdinalIgnoreCase);
-                if (!entries.TryGetValue(ManifestName, out var manifestEntry)) return RestoreResult.Fail("Это не резервная копия Zapret Control: отсутствует манифест.");
+                if (!entries.TryGetValue(ManifestName, out var manifestEntry)) return RestoreResult.Fail("Это не резервная копия Zapret Control Panel: отсутствует манифест.");
                 if (manifestEntry.Length > 512 * 1024) return RestoreResult.Fail("Манифест резервной копии слишком большой.");
                 using (var mr = manifestEntry.Open()) manifest = JsonSerializer.Deserialize<BackupManifest>(mr, Json) ?? throw new InvalidDataException("Пустой манифест.");
                 if (manifest.Format != CurrentFormat) return RestoreResult.Fail($"Формат резервной копии {manifest.Format} не поддерживается этой версией.");
@@ -234,6 +234,7 @@ public sealed class BackupService
         dst.QualityHistoryEnabled = src.QualityHistoryEnabled;
         dst.QualityHistoryIntervalMinutes = Math.Clamp(src.QualityHistoryIntervalMinutes, 1, 60);
         dst.UiLanguage = string.Equals(src.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
+        dst.QuickModes = (src.QuickModes ?? new()).Where(m => m is not null && QuickModePolicy.Slots.Contains(m.Slot)).Select(m => new QuickMode { Slot = m.Slot, EngineId = m.EngineId, StrategyFileName = m.StrategyFileName }).ToList();
         dst.NetworkProfiles = (src.NetworkProfiles ?? new()).Select(p => new NetworkProfile
         {
             Id = p.Id, Name = p.Name, NetworkKey = p.NetworkKey, NetworkLabel = p.NetworkLabel, AdapterLabel = p.AdapterLabel,

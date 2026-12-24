@@ -490,15 +490,15 @@ switch (mode)
             var log2 = new LogService(paths2.LogsDir); var secrets2 = new SecretStore(paths2.ControlDir, log2);
             Check(secrets2.LoadToken() == "" && !secrets2.HasToken && !secrets2.HasStoredToken, "fresh profile has no embedded GitHub token");
             var defaults = new AppSettings();
-            Check(defaults.UpdateRepo == "TaenoInoe/zapret-control" && defaults.WatchdogEnabled == false, "public update channel is default and watchdog is opt-in");
+            Check(defaults.UpdateRepo == "TaenoInoe/zapret-control-panel" && defaults.WatchdogEnabled == false, "public update channel is default and watchdog is opt-in");
             var legacyChannel = new AppSettings { UpdateRepo = "TaenoInoe/zapret-control-updates" }; SettingsStore.Normalize(legacyChannel);
-            Check(legacyChannel.UpdateRepo == "TaenoInoe/zapret-control", "settings from the former private channel migrate to the public repository");
+            Check(legacyChannel.UpdateRepo == "TaenoInoe/zapret-control-panel", "settings from the former private channel migrate to the public repository");
 
             // 4. Backup/restore user data, secret exclusion, symmetric tamper rejection.
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 10 && s.UiLanguage == "ru", "new settings normalize watchdog interval and threshold and default language");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 11 && s.UiLanguage == "ru" && s.QuickModes.Count == 0, "new settings normalize watchdog interval and threshold, default language and unassigned quick modes");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);
@@ -695,6 +695,18 @@ switch (mode)
                 Check(imported.Ok && importedName.StartsWith("general (SHARED - ") && importedName.EndsWith(".bat") && importedText.Contains("\"%BIN%winws2.exe\" --wf-tcp=80 --dpi-desync=fake") && !importedText.Contains("PRIVATE-") && !importedText.Contains("secret-folder") && !importedText.Contains("calc.exe"), "community import writes a clean general*.bat launcher without executing or copying untrusted shell lines");
             }
             finally { try { if (Directory.Exists(shareRoot)) Directory.Delete(shareRoot, true); } catch { } }
+
+            // 6h. One-click quick modes: explicit assignment only, exact installed strategy resolution, clear/reset, backup copy.
+            var qmSettings = new AppSettings();
+            var qmEngine = new EngineInfo { Id = "modern-2.0.0", Version = "2.0.0", Name = "Zapret 2", Kind = EngineKind.Modern, RootPath = shareRoot, ExecutableName = "winws2.exe" };
+            var qmOne = new StrategyDescriptor { DisplayName = "Game ALT", EngineId = qmEngine.Id, EngineVersion = qmEngine.Version, FileName = "general (ALT).bat" };
+            var qmTwo = new StrategyDescriptor { DisplayName = "Video Simple", EngineId = qmEngine.Id, EngineVersion = qmEngine.Version, FileName = "general (SIMPLE FAKE).bat" };
+            Check(QuickModePolicy.Assign(qmSettings, "games", qmEngine, qmOne).Ok && QuickModePolicy.Assign(qmSettings, "games", qmEngine, qmTwo).Ok && qmSettings.QuickModes.Count == 1, "quick mode assignment replaces the slot without duplicates");
+            Check(QuickModePolicy.Resolve(qmSettings, "games", new[] { qmOne, qmTwo })?.FileName == qmTwo.FileName && QuickModePolicy.Resolve(qmSettings, "video", new[] { qmOne, qmTwo }) is null, "quick mode resolves only its explicitly assigned installed strategy and leaves other slots unassigned");
+            Check(QuickModePolicy.Resolve(qmSettings, "games", new[] { qmOne }) is null && !QuickModePolicy.Assign(qmSettings, "unknown", qmEngine, qmOne).Ok, "quick mode fails closed when the strategy is missing and rejects unknown slots");
+            QuickModePolicy.MarkUsed(qmSettings, "games"); var qmBackup = new AppSettings(); BackupService.ApplySettings(qmBackup, qmSettings);
+            Check(qmBackup.QuickModes.Count == 1 && qmBackup.QuickModes[0].StrategyFileName == qmTwo.FileName && qmBackup.QuickModes[0] != qmSettings.QuickModes[0] && qmBackup.QuickModes[0].LastUsedUtc is null, "backup copies quick mode assignments by value without last-used timestamps");
+            qmBackup.QuickModes[0].StrategyFileName = "changed"; Check(qmSettings.QuickModes[0].StrategyFileName == qmTwo.FileName && QuickModePolicy.Clear(qmSettings, "games") && qmSettings.QuickModes.Count == 0, "quick mode backup does not alias settings and clear removes the assignment");
 
             // 7. Tray icon variant follows bypass health and the optional watchdog alert.
             Check(TrayVisualPolicy.Resolve(false, false, false) == TrayVisualState.Stopped && TrayVisualPolicy.Resolve(false, true, true) == TrayVisualState.Stopped, "stopped bypass always selects the quiet themed tile");

@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         string initial = ArgValue("--page") ?? "overview";
         Navigate(_pages.ContainsKey(initial) ? initial : "overview", activate: false);
         ApplyLanguage();
-        _host.Log.Info("ПРИЛОЖЕНИЕ", $"Zapret Control {AppHost.AppVersion} запущен.");
+        _host.Log.Info("ПРИЛОЖЕНИЕ", $"Zapret Control Panel {AppHost.AppVersion} запущен.");
     }
 
     private string? ArgValue(string flag)
@@ -694,7 +694,7 @@ public partial class MainWindow : Window
             if (!info.HasUpdate) return;
             _host.Log.Success("ОБНОВЛЕНИЯ", $"Фоновая проверка нашла подписанное обновление {info.LatestVersion}.");
             if (_tray is not null)
-            Notify(6000, "Доступно обновление Zapret Control", $"Версия {info.LatestVersion} уже доступна. Откройте раздел «Обновления», чтобы установить.", Forms.ToolTipIcon.Info);
+            Notify(6000, "Доступно обновление Zapret Control Panel", $"Версия {info.LatestVersion} уже доступна. Откройте раздел «Обновления», чтобы установить.", Forms.ToolTipIcon.Info);
         }
         catch (Exception ex) { _host.Log.Warn("ОБНОВЛЕНИЯ", "Фоновая проверка обновлений: " + ex.Message); }
     }
@@ -799,7 +799,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _tray = new Forms.NotifyIcon { Text = "Zapret Control", Visible = true };
+            _tray = new Forms.NotifyIcon { Text = "Zapret Control Panel", Visible = true };
             try { _trayIconLease = TrayIconFactory.Create(AccentTheme.Current, TrayVisualState.Stopped); _tray.Icon = _trayIconLease.Icon; _trayIconKey = AccentTheme.Current.BaseHex + "|Stopped"; }
             catch (Exception ex) { _host.Log.Warn("ТРЕЙ", "Тематический значок не построен, используется стандартный: " + ex.Message); _tray.Icon = LoadAppIcon(); }
             _tray.MouseUp += (_, e) =>
@@ -850,7 +850,7 @@ public partial class MainWindow : Window
         var tg = _host.TgWsProxy.GetState();
         bool dnsOn = _trayDnsStatus is { IsManagedOnPc: true, MatchesPreset: true };
         string bypassTip = st.Running ? "обход работает" : st.Pause.IsActive ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? "пауза до ребута" : $"пауза до {st.Pause.ResumeAtLocalLabel}") : "обход остановлен";
-        string tip = $"Zapret Control — {bypassTip} · DNS {(dnsOn ? "вкл" : "авто")} · TG-прокси {(tg.Running ? "вкл" : "выкл")}";
+        string tip = $"Zapret Control Panel — {bypassTip} · DNS {(dnsOn ? "вкл" : "авто")} · TG-прокси {(tg.Running ? "вкл" : "выкл")}";
         _tray.Text = tip.Length > 63 ? tip[..63] : tip;
     }
 
@@ -1009,7 +1009,7 @@ public partial class MainWindow : Window
                 var pause = _host.Bypass.GetPauseInfo();
                 bool windowsTask = pause.WindowsTaskScheduled;
                 SetTrayNotice(windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление запланировано в Windows" : $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление только при открытом приложении", windowsTask ? "Brush.Ok" : "Brush.Warn");
-                try { Notify(windowsTask ? 7000 : 6000, "Обход приостановлен", windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel}. Задание в планировщике Windows возобновит обход, даже если полностью закрыть Zapret Control. Пользователь должен оставаться в системе." : $"Пауза до {pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано: обход возобновится автоматически, только пока приложение открыто или в трее.", windowsTask ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
+                try { Notify(windowsTask ? 7000 : 6000, "Обход приостановлен", windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel}. Задание в планировщике Windows возобновит обход, даже если полностью закрыть Zapret Control Panel. Пользователь должен оставаться в системе." : $"Пауза до {pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано: обход возобновится автоматически, только пока приложение открыто или в трее.", windowsTask ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
             }
             else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу: " + result.Message); }
         }
@@ -1210,7 +1210,7 @@ public partial class MainWindow : Window
                 _autotune.RequestCancel();
                 await _autotune.WaitForIdleAsync(15000);
             }
-            _host.Log.Info("ПРИЛОЖЕНИЕ", "Zapret Control закрыт пользователем. Служба обхода продолжает работать.");
+            _host.Log.Info("ПРИЛОЖЕНИЕ", "Zapret Control Panel закрыт пользователем. Служба обхода продолжает работать.");
         }
         catch { }
         DisposeTray();

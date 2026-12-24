@@ -1,34 +1,34 @@
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.18.0 — обзор состояния обхода" width="920">
+  <img src="assets/overview.png" alt="Zapret Control Panel 3.19.0 — обзор состояния обхода" width="920">
 </div>
 
-<h1 align="center">Zapret Control</h1>
+<h1 align="center">Zapret Control Panel</h1>
 
 <p align="center">
   <strong>Один понятный пульт для обхода DPI, двух ядер Zapret, списков сайтов, DNS и Telegram-прокси.</strong>
 </p>
 
 <p align="center">
-  <img alt="Версия 3.18.0" src="https://img.shields.io/badge/version-3.18.0-FF7A6B?style=flat-square">
+  <img alt="Версия 3.19.0" src="https://img.shields.io/badge/version-3.19.0-FF7A6B?style=flat-square">
   <img alt="Windows 10 и 11 x64" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-55E6F5?style=flat-square">
   <img alt="C Sharp, WPF, .NET 10" src="https://img.shields.io/badge/stack-C%23%20%C2%B7%20WPF%20%C2%B7%20.NET%2010-6FB5FF?style=flat-square">
   <img alt="Открытый исходный код, MIT" src="https://img.shields.io/badge/license-MIT%20%C2%B7%20Taeno-69E0A8?style=flat-square">
   <img alt="Публичные релизы" src="https://img.shields.io/badge/releases-GitHub%20Releases-B99CFF?style=flat-square">
 </p>
 
-**Zapret Control** — это настольное приложение для Windows, которое превращает
+**Zapret Control Panel** — это настольное приложение для Windows, которое превращает
 `zapret-discord-youtube` из набора `.bat`-файлов и ручных команд в аккуратный
 графический центр управления. Оно запускает выбранную стратегию как службу
 Windows, помогает подобрать рабочую стратегию под конкретную сеть, редактирует
 списки, настраивает DNS и управляет встроенным Telegram-прокси.
 
-**[English version](README.en.md)** · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE)
+**[English version](README.en.md)** · [Releases](https://github.com/TaenoInoe/zapret-control-panel/releases) · [License](LICENSE)
 
 > Это **не VPN и не собственный DPI-обходчик**. Ядра и сетевой движок — работа
-> Flowseal, bol-van и сообщества. Zapret Control — авторская оболочка: интерфейс,
+> Flowseal, bol-van и сообщества. Zapret Control Panel — авторская оболочка: интерфейс,
 > автоматизация, диагностика, безопасные обновления и удобное управление.
 
-Zapret Control is a free, open-source Windows GUI for managing Zapret. The
+Zapret Control Panel is a free, open-source Windows GUI for managing Zapret. The
 original wrapper code is MIT-licensed by Taeno; third-party engines keep their
 own licences. See [License](#лицензия) and [Third-party notices](THIRD_PARTY_NOTICES.md).
 
@@ -77,7 +77,7 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 ### Автоподбор стратегии
 
 <div align="center">
-  <img src="assets/autotune.png" alt="Автоподбор стратегии в Zapret Control" width="880">
+  <img src="assets/autotune.png" alt="Автоподбор стратегии в Zapret Control Panel" width="880">
 </div>
 
 Автоподбор — это не выбор «красивого названия», а серия настоящих проверок:
@@ -156,7 +156,7 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 хранится в UTC в `settings.json`, поэтому переживает перезапуск приложения.
 Пока таймер идёт, запуск приложения не поднимает обход; по истечении срока
 очередная проверка состояния возвращает его. Одновременно создаётся одноразовое
-задание планировщика Windows «Zapret Control - Resume Pause» с повышенными
+задание планировщика Windows «Zapret Control Panel - Resume Pause» с повышенными
 правами. Оно срабатывает в назначенный срок и запускает установленный EXE в
 скрытом служебном режиме `--resume-pause`: без окна, с проверкой сохранённого
 дедлайна и активной стратегии. Поэтому обход возобновится, **даже если полностью
@@ -184,12 +184,12 @@ own licences. See [License](#лицензия) and [Third-party notices](THIRD_P
 
 Раздел **«Профили сети»** привязывает набор настроек к реальному подключению: понятному имени сети Windows, активному физическому адаптеру и MAC-адресу шлюза (если MAC недоступен — IP шлюза). Внутренний ключ — SHA-256 от этих данных, хранится только локально и никуда не отправляется. Один профиль на одну сеть.
 
-Для каждой сети можно выбрать стратегию обхода, DNS-политику (**не менять**, включить выбранный Google/Cloudflare-профиль на ПК или вернуть автоматический DHCP/DNS) и действие Telegram (**не менять**, запустить или остановить встроенный прокси). Кнопка **«Применить»** доступна только для активной сейчас сети. Необязательное **«Автопереключение профилей»** по умолчанию выключено: при входе в сохранённую сеть её профиль применяется один раз. Незнакомая сеть не меняет ничего. Во время паузы обхода, автоподбора или занятой операции автоматическое применение ждёт. Внешний Telegram-прокси не управляется. Автоматика работает, пока Zapret Control открыт или в трее.
+Для каждой сети можно выбрать стратегию обхода, DNS-политику (**не менять**, включить выбранный Google/Cloudflare-профиль на ПК или вернуть автоматический DHCP/DNS) и действие Telegram (**не менять**, запустить или остановить встроенный прокси). Кнопка **«Применить»** доступна только для активной сейчас сети. Необязательное **«Автопереключение профилей»** по умолчанию выключено: при входе в сохранённую сеть её профиль применяется один раз. Незнакомая сеть не меняет ничего. Во время паузы обхода, автоподбора или занятой операции автоматическое применение ждёт. Внешний Telegram-прокси не управляется. Автоматика работает, пока Zapret Control Panel открыт или в трее.
 
 ### Сторож Telegram-прокси
 
 <div align="center">
-  <img src="assets/telegram-watchdog.png" alt="Zapret Control 3.18.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
+  <img src="assets/telegram-watchdog.png" alt="Zapret Control Panel 3.19.0 — сторож Telegram-прокси включён после автоматического восстановления" width="840">
 </div>
 
 В карточке настроек Telegram-прокси есть отдельный переключатель **«Сторож
@@ -203,13 +203,13 @@ Telegram-прокси»**, по умолчанию выключенный. Ес�
 Ручная кнопка «Остановить прокси» намеренно выключает сторож: он не будет
 поднимать прокси против воли пользователя. Перезапуск вручную и смена порта
 сторожем не считаются сбоем. Внешний tg-ws-proxy, запущенный не из приложения,
-сторож не трогает. Сторож работает, только пока Zapret Control открыт или в трее;
+сторож не трогает. Сторож работает, только пока Zapret Control Panel открыт или в трее;
 он не является отдельной службой Windows.
 
 ### Тематический трей и быстрые действия
 
 <div align="center">
-  <img src="assets/tray-popup.png" alt="Меню трея Zapret Control в цветах приложения" width="300">
+  <img src="assets/tray-popup.png" alt="Меню трея Zapret Control Panel в цветах приложения" width="300">
 </div>
 
 Значок в области уведомлений рисуется в цветах активного акцента, включая
@@ -262,7 +262,7 @@ Telegram-прокси»**, по умолчанию выключенный. Ес�
 flowchart LR
     subgraph PC["Windows ПК"]
         direction TB
-        UI["Zapret Control<br/>WPF · .NET 10"]
+        UI["Zapret Control Panel<br/>WPF · .NET 10"]
         SVC["Служба Windows «zapret»<br/>автозапуск"]
         CORE["winws / winws2<br/>WinDivert"]
         TG["tg-ws-proxy 1.12.0<br/>Flowseal · MIT"]
@@ -294,9 +294,9 @@ single-file EXE для Windows x64; установленный Python или .NE
 без гарантии DoH.
 
 1. Скачайте актуальный установщик в разделе
-   **[Releases](https://github.com/TaenoInoe/zapret-control/releases)**.
+   **[Releases](https://github.com/TaenoInoe/zapret-control-panel/releases)**.
 2. Запустите `ZapretControl_Setup_<версия>.exe` и следуйте шагам мастера.
-3. При первом запуске Zapret Control подготовит ядра и пользовательские списки,
+3. При первом запуске Zapret Control Panel подготовит ядра и пользовательские списки,
    установит выбранную стратегию как автоматическую службу и предложит выбрать
    стратегию или запустить автоподбор.
 4. Готово. На «Обзоре» видно состояние обхода, DNS и автозапуска. Если стратегия
@@ -374,7 +374,7 @@ GitHub как digest ассета; отдельный файл `SHA256SUMS` в �
 
 ## Лицензия
 
-Оригинальный код оболочки Zapret Control — интерфейс, управляющая логика, тесты,
+Оригинальный код оболочки Zapret Control Panel — интерфейс, управляющая логика, тесты,
 документация и скрипты сборки — распространяется по лицензии **MIT**:
 `Copyright (c) 2026 Taeno`. Полный текст: [LICENSE](LICENSE).
 
@@ -386,14 +386,14 @@ runtime — по LGPLv3+. Telegram-прокси и QRCoder — по MIT. Авт�
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), полные тексты — в
 [LICENSES](LICENSES/).
 
-Zapret Control — независимый проект. Он не связан с Flowseal, bol-van, Basil,
+Zapret Control Panel — независимый проект. Он не связан с Flowseal, bol-van, Basil,
 Red Hat, Microsoft, Telegram, GitHub или DeepSeek и не заявляет об их одобрении.
 Названия проектов и товарные знаки упомянуты только для указания авторства и
 совместимости.
 
 ## Поддержка проекта
 
-**Zapret Control бесплатен.** Нет платных версий, закрытых функций, пробного
+**Zapret Control Panel бесплатен.** Нет платных версий, закрытых функций, пробного
 периода или обязательных платежей. Добровольный донат — только благодарность
 автору за развитие проекта: он не покупает программу, лицензию, гарантию
 поддержки или доступ к чему-либо. Если ссылка на поддержку недоступна, это
@@ -433,5 +433,5 @@ licence, or guaranteed support.*
 ---
 
 <p align="center">
-  <sub>Zapret Control 3.18.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
+  <sub>Zapret Control Panel 3.19.0 · Windows 10/11 x64 · автор и мейнтейнер Taeno</sub>
 </p>

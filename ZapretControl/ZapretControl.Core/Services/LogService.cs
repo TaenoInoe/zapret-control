@@ -66,7 +66,7 @@ public sealed class LogService
     public string ReadAllForExport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Zapret Control — журнал приложения");
+        sb.AppendLine("Zapret Control Panel — журнал приложения");
         sb.AppendLine($"Экспорт: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine(new string('─', 64));
         try

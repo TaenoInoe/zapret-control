@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-Zapret Control is an independent wrapper. The MIT licence in [LICENSE](LICENSE)
+Zapret Control Panel is an independent wrapper. The MIT licence in [LICENSE](LICENSE)
 applies only to Taeno's original wrapper code, documentation, tests and build
 scripts. It does not replace or relicense any third-party component.
 
@@ -24,7 +24,7 @@ original projects; no endorsement or affiliation is implied.
 ## Zapret engines and Flowseal bundle
 
 The installer embeds two official upstream archives without modification by
-Zapret Control:
+Zapret Control Panel:
 
 - `classic-1.9.9d.zip` — `winws.exe`, profile scripts, binary payloads, lists and utilities;
 - `modern-2.0.0.zip` — `winws2.exe`, Lua profiles, binary payloads, lists and utilities.
@@ -42,7 +42,7 @@ Sources:
 
 ## WinDivert (LGPLv3 option)
 
-Zapret Control redistributes `WinDivert.dll` and `WinDivert64.sys` as part of
+Zapret Control Panel redistributes `WinDivert.dll` and `WinDivert64.sys` as part of
 the official Flowseal archives. The bundled driver reports WinDivert 2.2 and
 Copyright © Basil 2011–2022. WinDivert is dual-licensed under LGPLv3 or GPLv2;
 this project relies on the **LGPLv3** option and includes the upstream licence

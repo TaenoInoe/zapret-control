@@ -36,7 +36,7 @@ public sealed class TgWsProxyState
 
 /// <summary>
 /// Bundled, unmodified official Flowseal tg-ws-proxy Windows x64 build (MIT).
-/// Zapret Control extracts it into its own portable folder, owns a generated config and starts/stops the helper process.
+/// Zapret Control Panel extracts it into its own portable folder, owns a generated config and starts/stops the helper process.
 /// The upstream binary itself is a tray application; its own tray icon is visible while the proxy is running.
 /// </summary>
 public sealed class TgWsProxyService

@@ -205,7 +205,7 @@ public partial class SettingsView : UserControl
         if (_backupBusy) return;
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Сохранить резервную копию Zapret Control", Filter = "Архив резервной копии (*.zip)|*.zip", DefaultExt = ".zip", AddExtension = true, OverwritePrompt = true,
+            Title = "Сохранить резервную копию Zapret Control Panel", Filter = "Архив резервной копии (*.zip)|*.zip", DefaultExt = ".zip", AddExtension = true, OverwritePrompt = true,
             FileName = $"ZapretControl-backup-{DateTime.Now:yyyyMMdd-HHmm}.zip", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         if (dialog.ShowDialog() != true) return;
@@ -224,7 +224,7 @@ public partial class SettingsView : UserControl
     private async void BtnBackupRestore_Click(object sender, RoutedEventArgs e)
     {
         if (_backupBusy) return;
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Выберите резервную копию Zapret Control", Filter = "Архив резервной копии (*.zip)|*.zip", CheckFileExists = true, Multiselect = false };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Выберите резервную копию Zapret Control Panel", Filter = "Архив резервной копии (*.zip)|*.zip", CheckFileExists = true, Multiselect = false };
         if (dialog.ShowDialog() != true) return;
         var answer = UiTranslator.MsgBox(Window.GetWindow(this),
             "Восстановить настройки, списки, личные стратегии и переключатели из выбранного архива?\n\nТекущие файлы будут заменены. Перед заменой автоматически создаётся резервная копия текущего состояния. Токены GitHub и секрет Telegram-прокси не затрагиваются. Если обход запущен, служба перезапустится для применения списков.",

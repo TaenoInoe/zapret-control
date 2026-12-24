@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 10;
+    public int SchemaVersion { get; set; } = 11;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -45,7 +45,7 @@ public sealed class AppSettings
     public bool AutotuneBothEngines { get; set; } = true;
     public DateTime? LastDiagnosticsUtc { get; set; }
     /// <summary>Public GitHub repository for signed app updates, format owner/repo. Read anonymously unless the user supplies a token.</summary>
-    public const string DefaultUpdateRepo = "TaenoInoe/zapret-control";
+    public const string DefaultUpdateRepo = "TaenoInoe/zapret-control-panel";
     public const string LegacyPrivateUpdateRepo = "TaenoInoe/zapret-control-updates";
     public string UpdateRepo { get; set; } = DefaultUpdateRepo;
     public bool CheckAppUpdates { get; set; } = true;
@@ -80,7 +80,18 @@ public sealed class AppSettings
     public int QualityHistoryIntervalMinutes { get; set; } = 5;
     /// <summary>Shell language: ru (default) or en. Page bodies are localised in stages.</summary>
     public string UiLanguage { get; set; } = "ru";
+    /// <summary>Named one-click strategy shortcuts. Empty/unassigned by default; no hidden strategy or network changes.</summary>
+    public List<QuickMode> QuickModes { get; set; } = new();
     public bool FirstRunCompleted { get; set; }
+}
+
+public sealed class QuickMode
+{
+    /// <summary>games | video | minimum</summary>
+    public string Slot { get; set; } = "";
+    public string EngineId { get; set; } = "";
+    public string StrategyFileName { get; set; } = "";
+    public DateTime? LastUsedUtc { get; set; }
 }
 
 public sealed class NetworkProfile

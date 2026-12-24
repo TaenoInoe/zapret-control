@@ -1,11 +1,11 @@
 <Window x:Class="ZapretControl.Views.TrayPopup"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Zapret Control — быстрые действия"
+        Title="Zapret Control Panel — быстрые действия"
         Width="392" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         AllowsTransparency="True" Background="Transparent" Topmost="True" WindowStartupLocation="Manual"
         FontFamily="{StaticResource Font.Ui}" UseLayoutRounding="True" SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Display" AutomationProperties.Name="Меню трея Zapret Control">
+        TextOptions.TextFormattingMode="Display" AutomationProperties.Name="Меню трея Zapret Control Panel">
     <Border Margin="12" CornerRadius="20" Background="{DynamicResource Brush.HeroIdle}" BorderBrush="{DynamicResource Brush.AccentBorder}" BorderThickness="1" Padding="18,16,18,14">
         <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.52" Color="#05080C"/></Border.Effect>
         <StackPanel>
@@ -116,13 +116,13 @@
             <Border Height="1" Background="{StaticResource Brush.BorderSoft}" Margin="0,12,0,11"/>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Button Style="{StaticResource Button.Secondary}" Height="38" Click="Open_Click" AutomationProperties.Name="Открыть окно Zapret Control">
+                <Button Style="{StaticResource Button.Secondary}" Height="38" Click="Open_Click" AutomationProperties.Name="Открыть окно Zapret Control Panel">
                     <StackPanel Orientation="Horizontal">
                         <Path Width="14" Height="14" Stretch="Uniform" Data="{StaticResource Icon.Overview}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
-                        <TextBlock Text="Открыть Zapret Control" Margin="8,0,0,0" FontWeight="Normal" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                        <TextBlock Text="Открыть Zapret Control Panel" Margin="8,0,0,0" FontWeight="Normal" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Style="{StaticResource Button.Ghost}" Height="38" Padding="11,0" Click="Exit_Click" AutomationProperties.Name="Выход из Zapret Control">
+                <Button Grid.Column="2" Style="{StaticResource Button.Ghost}" Height="38" Padding="11,0" Click="Exit_Click" AutomationProperties.Name="Выход из Zapret Control Panel">
                     <TextBlock Text="Выход" Foreground="{StaticResource Brush.Muted}"/>
                 </Button>
             </Grid>

@@ -6,7 +6,7 @@ Console.OutputEncoding = new UTF8Encoding(false);
 string command = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "help";
 if (command is "help" or "-h" or "--help" or "/?")
 {
-    Console.WriteLine("Zapret Control CLI 3.18.0 — те же локальные настройки, служба и журнал, что у GUI.\n");
+    Console.WriteLine("Zapret Control Panel CLI 3.19.0 — те же локальные настройки, служба и журнал, что у GUI.\n");
     Console.WriteLine("  ZapretControl.Cli.exe status                 состояние службы, стратегии, паузы и Telegram-прокси");
     Console.WriteLine("  ZapretControl.Cli.exe start                  запустить активную стратегию как службу Windows");
     Console.WriteLine("  ZapretControl.Cli.exe stop                   остановить обход (ручная остановка, без таймера)");
@@ -35,7 +35,7 @@ try
         case "status":
         {
             var st = bypass.GetStatus(); var pause = bypass.GetPauseInfo(); var proxy = new TgWsProxyService(paths, log).GetState();
-            Console.WriteLine($"Zapret Control {AppSettings.DefaultUpdateRepo} · локальные данные: {paths.ControlDir}");
+            Console.WriteLine($"Zapret Control Panel {AppSettings.DefaultUpdateRepo} · локальные данные: {paths.ControlDir}");
             Console.WriteLine($"Обход: {(st.Running ? "РАБОТАЕТ" : pause.IsActive ? "ПАУЗА" : "ОСТАНОВЛЕН")} · служба {st.ServiceState} · автозапуск {(st.ServiceAuto && settings.ServiceAutoStart ? "вкл" : "выкл")}");
             Console.WriteLine($"Стратегия: {settings.ActiveEngineId}/{settings.ActiveStrategy} · ядро {(st.Running ? st.StrategyTag : "не запущено")}");
             if (pause.IsActive) Console.WriteLine(pause.Mode == BypassPauseMode.UntilReboot ? "Пауза: до перезагрузки Windows" : $"Пауза: до {pause.ResumeAtLocalLabel} · задание Windows {(pause.WindowsTaskScheduled ? "зарегистрировано" : "не зарегистрировано")}");
