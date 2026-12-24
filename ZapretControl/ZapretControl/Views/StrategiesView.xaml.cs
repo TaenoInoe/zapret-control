@@ -215,7 +215,7 @@ public partial class StrategiesView : UserControl
             if (!check.Ok || doc is null) { _host.Log.Warn("СТРАТЕГИИ", "Импорт отклонён: " + check.Message); Feedback("Импорт отклонён: " + check.Message, "Brush.Danger"); return; }
             string preview = doc.CommandArgs.Length > 900 ? doc.CommandArgs[..900] + "…" : doc.CommandArgs;
             string msg = $"Импортировать неподписанный профиль сообщества?\n\nНазвание: {doc.Title}\nЯдро: {doc.EngineId} {doc.EngineVersion}\nПрофилей в команде: {doc.Profiles}\nМетки: {string.Join(", ", doc.Tags)}\n\nАргументы winws:\n{preview}\n\nКонтрольная сумма подтверждает только целостность файла, но не личность автора. Будет создан отдельный general (SHARED …).bat; существующие стратегии и личные списки не изменятся, профиль не запустится автоматически. Импортируйте только из источника, которому доверяете.";
-            if (MessageBox.Show(msg, "Профиль сообщества", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (UiTranslator.MsgBox(msg, "Профиль сообщества", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             var imported = StrategyShareService.Import(json, engine, out _, out string name);
             if (!imported.Ok) { Feedback(imported.Message, "Brush.Danger"); return; }
             _host.Log.Success("СТРАТЕГИИ", $"Импортирован общий профиль «{doc.Title}»: {name}. Автоматически не активирован.");

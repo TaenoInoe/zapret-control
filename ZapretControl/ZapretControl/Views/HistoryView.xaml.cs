@@ -162,7 +162,7 @@ public partial class HistoryView : UserControl
     private void BtnRefresh_Click(object sender, RoutedEventArgs e) { Refresh(); HistoryFeedback.Text = "История перечитана с диска."; HistoryFeedback.Foreground = Res("Brush.Muted"); HistoryFeedback.Visibility = Visibility.Visible; }
     private void BtnClear_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Очистить всю локальную историю качества и событий автоматики?\n\nФайлы истории будут удалены без возможности восстановления. Настройки, обход, списки и Telegram-прокси не изменятся.", "История соединения", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (UiTranslator.MsgBox("Очистить всю локальную историю качества и событий автоматики?\n\nФайлы истории будут удалены без возможности восстановления. Настройки, обход, списки и Telegram-прокси не изменятся.", "История соединения", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         try { _host.History.Clear(); _host.Log.Info("ИСТОРИЯ", "Локальная история качества очищена пользователем."); HistoryFeedback.Text = "История очищена. Новые замеры начнут накапливаться снова, если запись включена."; HistoryFeedback.Foreground = Res("Brush.Ok"); HistoryFeedback.Visibility = Visibility.Visible; Refresh(); }
         catch (Exception ex) { HistoryFeedback.Text = "Не удалось очистить историю: " + ex.Message; HistoryFeedback.Foreground = Res("Brush.Danger"); HistoryFeedback.Visibility = Visibility.Visible; }
     }

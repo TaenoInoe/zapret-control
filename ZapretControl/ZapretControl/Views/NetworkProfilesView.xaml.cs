@@ -238,7 +238,7 @@ public partial class NetworkProfilesView : UserControl
         var settings = _host.Bypass.Settings;
         var p = settings.NetworkProfiles.FirstOrDefault(x => x.Id == id);
         if (p is null) return;
-        var answer = MessageBox.Show($"Удалить сетевой профиль «{p.Name}»?\n\nСетевые настройки и выбранная сейчас стратегия останутся как есть; перестанет применяться только сохранённый профиль.", "Профили сети", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var answer = UiTranslator.MsgBox($"Удалить сетевой профиль «{p.Name}»?\n\nСетевые настройки и выбранная сейчас стратегия останутся как есть; перестанет применяться только сохранённый профиль.", "Профили сети", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
         settings.NetworkProfiles.Remove(p);
         _host.Store.Save(settings);

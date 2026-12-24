@@ -42,12 +42,14 @@ public partial class App : Application
         try { Host = new AppHost(); }
         catch (Exception ex)
         {
-            MessageBox.Show("Не удалось запустить Zapret Control:\n\n" + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Error);
+            UiTranslator.MsgBox("Не удалось запустить Zapret Control:\n\n" + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
         // Apply the saved accent before any view is created so even the first frame has the chosen colour.
         AccentTheme.Apply(Host.Bypass.Settings.AccentColor);
+        Localizer.Use(Host.Bypass.Settings.UiLanguage);
+        UiTranslator.Start();
         var window = new MainWindow(Host, e.Args);
         MainWindow = window;
         _showListener = new Thread(() =>
@@ -83,7 +85,7 @@ public partial class App : Application
         try { Host?.Log.Error("СБОЙ", e.Exception.ToString()); } catch { }
         try
         {
-            MessageBox.Show("Произошла ошибка интерфейса:\n\n" + e.Exception.Message + "\n\nПодробности сохранены в журнале.", "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiTranslator.MsgBox("Произошла ошибка интерфейса:\n\n" + e.Exception.Message + "\n\nПодробности сохранены в журнале.", "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch { }
         e.Handled = true;

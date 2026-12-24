@@ -1,7 +1,7 @@
 # Zapret Control
 
 <div align="center">
-  <img src="assets/overview.png" alt="Zapret Control 3.17.0 — bypass overview" width="920">
+  <img src="assets/overview.png" alt="Zapret Control 3.18.0 — bypass overview" width="920">
 </div>
 
 [Русская версия](README.md) · [Releases](https://github.com/TaenoInoe/zapret-control/releases) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
@@ -12,7 +12,7 @@ scripts and command-line options into a service, a tray application, diagnostics
 signed updates. It is an independent wrapper, **not a VPN, proxy service or its own
 DPI-bypass engine**.
 
-## Features in 3.17.0
+## Features in 3.18.0
 
 - **Service management.** Activates a selected strategy as an auto-starting Windows
   service with recovery settings. Two bundled engine generations: Zapret 2.0.0 and
@@ -101,6 +101,14 @@ DPI-bypass engine**.
   token is optional for private forks or higher API limits, encrypted with Windows
   DPAPI and never embedded in a release. The RSA-3072 manifest signature and installer
   SHA-256 are verified before launch. No account, telemetry or analytics are required.
+- **Full English GUI.** The top-bar EN/RU button switches the entire WPF interface
+  without restart and persists `UiLanguage` (default `ru`). Navigation, all 13 pages,
+  dynamic counters/statuses, dialogs, tray notices and the 18 offline Wiki articles
+  are translated; switching back restores the original Russian text. User data
+  (network profile names, custom strategy names, list contents) is not rewritten.
+  The English catalog is embedded and works offline. English wording is
+  machine-assisted with a technical glossary and may read less naturally than the
+  original. The console CLI and log files remain Russian.
 
 ## Install
 

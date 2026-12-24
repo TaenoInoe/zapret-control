@@ -117,6 +117,7 @@ public partial class MainWindow : Window
         StateChanged += MainWindow_StateChanged;
         string initial = ArgValue("--page") ?? "overview";
         Navigate(_pages.ContainsKey(initial) ? initial : "overview", activate: false);
+        ApplyLanguage();
         _host.Log.Info("ПРИЛОЖЕНИЕ", $"Zapret Control {AppHost.AppVersion} запущен.");
     }
 
@@ -159,6 +160,39 @@ public partial class MainWindow : Window
         _host.Log.Info("ОФОРМЛЕНИЕ", $"Цвет интерфейса: {next.Title} ({next.BaseHex}).");
         BottomMessage.Text = $"Цвет интерфейса · {next.Title}";
         BottomDot.Fill = Res("Brush.Accent");
+    }
+
+    /// <summary>Localises the shell in place (navigation, breadcrumb, top/bottom status); UiTranslator handles page bodies and messages.</summary>
+    private void ApplyLanguage()
+    {
+        Localizer.Use(_host.Bypass.Settings.UiLanguage);
+        Title = Localizer.T("app.title");
+        foreach (var pair in _nav)
+        {
+            if (pair.Value.Content is System.Windows.Controls.StackPanel panel && panel.Children.OfType<System.Windows.Controls.TextBlock>().FirstOrDefault() is { } label)
+                label.Text = Localizer.T("nav." + pair.Key);
+        }
+        foreach (string key in _titles.Keys.ToList()) _titles[key] = Localizer.T(key);
+        BtnLanguageText.Text = Localizer.IsEnglish ? "RU" : "EN";
+        System.Windows.Automation.AutomationProperties.SetName(BtnLanguage, Localizer.IsEnglish ? "Switch interface language to Russian" : "Переключить язык интерфейса на английский");
+        BtnLanguage.ToolTip = Localizer.T("lang.tip");
+        TopPageName.Text = _titles.GetValueOrDefault(_currentPage, _currentPage.ToUpperInvariant());
+        UpdateShell();
+    }
+
+    private void BtnLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = _host.Bypass.Settings;
+        settings.UiLanguage = Localizer.IsEnglish ? "ru" : "en";
+        _host.Store.Save(settings);
+        ApplyLanguage();
+        _host.Log.Info("ЯЗЫК", Localizer.IsEnglish ? "Язык интерфейса переключён на English." : "Язык интерфейса переключён на русский.");
+        BottomMessage.Text = Localizer.T("lang.restart");
+    }
+
+    private void Notify(int timeout, string title, string text, Forms.ToolTipIcon icon)
+    {
+        try { _tray?.ShowBalloonTip(timeout, UiTranslator.Message(title), UiTranslator.Message(text), icon); } catch { }
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -236,13 +270,13 @@ public partial class MainWindow : Window
                 BottomDot.Fill = Res("Brush.Ok");
                 _host.History.AddEvent("pause", "Таймер паузы завершён — обход автоматически возобновлён.");
                 _ = _overview.RefreshAfterResumeAsync();
-                try { _tray?.ShowBalloonTip(6000, "Пауза обхода завершена", "Таймер истёк — обход снова запущен автоматически.", Forms.ToolTipIcon.Info); } catch { }
+                try { Notify(6000, "Пауза обхода завершена", "Таймер истёк — обход снова запущен автоматически.", Forms.ToolTipIcon.Info); } catch { }
             }
             else
             {
                 BottomMessage.Text = "Не удалось возобновить обход после паузы — подробности в журнале";
                 BottomDot.Fill = Res("Brush.Warn");
-                try { _tray?.ShowBalloonTip(7000, "Пауза обхода", "Не удалось автоматически возобновить обход. Откройте приложение и проверьте журнал.", Forms.ToolTipIcon.Warning); } catch { }
+                try { Notify(7000, "Пауза обхода", "Не удалось автоматически возобновить обход. Откройте приложение и проверьте журнал.", Forms.ToolTipIcon.Warning); } catch { }
             }
         }
         finally { _pauseResumeBusy = false; }
@@ -321,7 +355,7 @@ public partial class MainWindow : Window
                 _host.Store.Save(settings);
                 _host.Log.Success("TELEGRAM", $"Сторож Telegram-прокси: автоматически перезапущен · {restored.Endpoint} · PID {string.Join(",", restored.ProcessIds)}.");
                 _host.History.AddEvent("telegram", "Сторож автоматически перезапустил Telegram-прокси после сбоя.");
-                try { _tray?.ShowBalloonTip(6000, "Telegram-прокси восстановлен", $"Прокси неожиданно остановился и был автоматически перезапущен сторожем ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts}).", Forms.ToolTipIcon.Info); } catch { }
+                try { Notify(6000, "Telegram-прокси восстановлен", $"Прокси неожиданно остановился и был автоматически перезапущен сторожем ({attempt}/{TgProxyWatchdogPolicy.MaxRestarts}).", Forms.ToolTipIcon.Info); } catch { }
             }
             else
             {
@@ -355,7 +389,7 @@ public partial class MainWindow : Window
         _tgWatchdogUnhealthySinceUtc = null;
         _host.Log.Info(logTag, logMessage);
         _host.History.AddEvent("telegram", notice);
-        try { _tray?.ShowBalloonTip(7000, "Сторож Telegram-прокси", notice, Forms.ToolTipIcon.Warning); } catch { }
+        try { Notify(7000, "Сторож Telegram-прокси", notice, Forms.ToolTipIcon.Warning); } catch { }
     }
 
     /// <summary>Periodic local-only connection quality samples. Runs while the GUI/tray is alive and bypass is not busy;
@@ -515,7 +549,7 @@ public partial class MainWindow : Window
             else _host.Log.Warn("СЕТЬ", $"Профиль «{profile.Name}» применён с замечаниями: {summary}.");
             _host.History.AddEvent("network", $"Профиль «{profile.Name}» для «{context.Label}»: {summary}.");
             if (manual) _networkProfiles?.ShowMessage(summary, allOk);
-            try { if (!manual) _tray?.ShowBalloonTip(6500, allOk ? "Профиль сети применён" : "Профиль сети применён частично", $"«{context.Label}» → {profile.Name}: {summary}", allOk ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
+            try { if (!manual) Notify(6500, allOk ? "Профиль сети применён" : "Профиль сети применён частично", $"«{context.Label}» → {profile.Name}: {summary}", allOk ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
         }
         catch (Exception ex) { _host.Log.Error("СЕТЬ", "Ошибка применения сетевого профиля: " + ex.Message); _networkProfiles?.ShowMessage("Ошибка: " + ex.Message, false); }
         finally { _networkProfileApplyBusy = false; UpdateShell(); }
@@ -541,7 +575,7 @@ public partial class MainWindow : Window
 
     private void NotifyWatchdog(string title, string message, Forms.ToolTipIcon icon)
     {
-        try { _tray?.ShowBalloonTip(7000, title, message, icon); } catch { }
+        try { Notify(7000, title, message, icon); } catch { }
     }
 
     private async Task RunWatchdogCheckAsync()
@@ -660,7 +694,7 @@ public partial class MainWindow : Window
             if (!info.HasUpdate) return;
             _host.Log.Success("ОБНОВЛЕНИЯ", $"Фоновая проверка нашла подписанное обновление {info.LatestVersion}.");
             if (_tray is not null)
-            _tray.ShowBalloonTip(6000, "Доступно обновление Zapret Control", $"Версия {info.LatestVersion} уже доступна. Откройте раздел «Обновления», чтобы установить.", Forms.ToolTipIcon.Info);
+            Notify(6000, "Доступно обновление Zapret Control", $"Версия {info.LatestVersion} уже доступна. Откройте раздел «Обновления», чтобы установить.", Forms.ToolTipIcon.Info);
         }
         catch (Exception ex) { _host.Log.Warn("ОБНОВЛЕНИЯ", "Фоновая проверка обновлений: " + ex.Message); }
     }
@@ -726,8 +760,8 @@ public partial class MainWindow : Window
         string strat = strategy?.FileName ?? settings.ActiveStrategy;
         bool on = st.Running;
         bool paused = !on && st.Pause.IsActive;
-        string pausedLabel = st.Pause.Mode == BypassPauseMode.UntilReboot ? "Пауза до перезагрузки Windows" : $"Пауза до {st.Pause.ResumeAtLocalLabel}";
-        string shellStatus = on ? (st.ServiceRunning ? "Обход работает" : "Обход вне службы") : paused ? pausedLabel : "Обход остановлен";
+        string pausedLabel = st.Pause.Mode == BypassPauseMode.UntilReboot ? Localizer.T("status.pausedReboot") : Localizer.T("status.pausedUntil", st.Pause.ResumeAtLocalLabel);
+        string shellStatus = on ? (st.ServiceRunning ? Localizer.T("status.working") : Localizer.T("status.external")) : paused ? pausedLabel : Localizer.T("status.stopped");
         string shellBrush = on ? "Brush.Accent" : paused ? "Brush.Warn" : "Brush.Muted";
         TopStatusDot.Fill = Res(shellBrush);
         TopStatusText.Text = shellStatus;
@@ -735,26 +769,26 @@ public partial class MainWindow : Window
         TopStatusPill.BorderBrush = Res(on ? "Brush.AccentBorder" : paused ? "Brush.WarnSoft" : "Brush.Border");
         TopStatusText.Foreground = Res(shellBrush);
         SideStatusDot.Fill = Res(shellBrush);
-        SideStatusTitle.Text = paused ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? "Пауза до перезагрузки" : pausedLabel) : shellStatus;
+        SideStatusTitle.Text = paused ? (st.Pause.Mode == BypassPauseMode.UntilReboot ? (Localizer.IsEnglish ? "Paused until restart" : "Пауза до перезагрузки") : pausedLabel) : shellStatus;
         SideStatusSub.Text = strat;
         bool autoOn = settings.ServiceAutoStart && st.ServiceRunning && st.ServiceAuto && st.IsManagedByUs;
-        SideAutoText.Text = paused ? (settings.ServiceAutoStart ? "Автозапуск сохранён · пауза" : "Автозапуск службы выключен") : autoOn ? "Автозапуск службы включён" : settings.ServiceAutoStart ? (on ? "Автозапуск вне службы" : "Автозапуск настроен · обход выключен") : "Автозапуск службы выключен";
+        SideAutoText.Text = paused ? (settings.ServiceAutoStart ? Localizer.T("status.autoPaused") : Localizer.T("status.autoOff")) : autoOn ? Localizer.T("status.autoOn") : settings.ServiceAutoStart ? (on ? Localizer.T("status.autoOutside") : Localizer.T("status.autoStopped")) : Localizer.T("status.autoOff");
         SideAutoText.Foreground = Res((autoOn && !paused) ? "Brush.Ok" : settings.ServiceAutoStart ? "Brush.Warn" : "Brush.Muted");
         SideAutoIcon.Stroke = Res(autoOn ? "Brush.Ok" : "Brush.Muted");
         AdminPill.Background = Res(_admin ? "Brush.Surface" : "Brush.WarnSoft");
         AdminPill.BorderBrush = Res(_admin ? "Brush.Border" : "#5A4428");
-        AdminPillText.Text = _admin ? "СИСТЕМНЫЕ ПРАВА" : "БЕЗ ПРАВ АДМИНИСТРАТОРА";
+        AdminPillText.Text = _admin ? Localizer.T("status.admin") : Localizer.T("status.notAdmin");
         AdminPillText.Foreground = Res(_admin ? "Brush.Ok" : "Brush.Warn");
         var engines = _host.Bypass.Engines;
         var modern = engines.FirstOrDefault(e => e.Kind == EngineKind.Modern && e.IsAvailable);
         var classic = engines.FirstOrDefault(e => e.Kind == EngineKind.Classic && e.IsAvailable);
-        BottomEngineText.Text = $"Ядро: Zapret {modern?.Version ?? "—"} · Classic {classic?.Version ?? "—"}";
-        BtnAccent.ToolTip = $"Сменить цвет интерфейса · сейчас: {AccentTheme.Current.Title}";
+        BottomEngineText.Text = Localizer.T("engine.line", modern?.Version ?? "—", classic?.Version ?? "—");
+        BtnAccent.ToolTip = Localizer.T("tip.accent", AccentTheme.Current.Title);
         BottomDot.Fill = Res(on ? "Brush.Ok" : paused ? "Brush.Warn" : "Brush.Muted");
         if (!_initializing && !_exiting)
         {
-            string msg = on ? "Обход активен · служба Windows" : paused ? pausedLabel : "Обход остановлен";
-            if (BottomMessage.Text.StartsWith("Инициализация") || BottomMessage.Text.StartsWith("Проверяю") || BottomMessage.Text.StartsWith("Система готова") || BottomMessage.Text.StartsWith("Обход ") || BottomMessage.Text.StartsWith("Пауза "))
+            string msg = on ? Localizer.T("status.activeService") : paused ? pausedLabel : Localizer.T("status.stopped");
+            if (BottomMessage.Text.StartsWith("Инициализация") || BottomMessage.Text.StartsWith("Проверяю") || BottomMessage.Text.StartsWith("Система готова") || BottomMessage.Text.StartsWith("Обход ") || BottomMessage.Text.StartsWith("Пауза ") || BottomMessage.Text.StartsWith("System ready") || BottomMessage.Text.StartsWith("Bypass ") || BottomMessage.Text.StartsWith("Pause ") || BottomMessage.Text.StartsWith("Shell "))
                 BottomMessage.Text = msg;
         }
         UpdateTrayVisual(st);
@@ -975,7 +1009,7 @@ public partial class MainWindow : Window
                 var pause = _host.Bypass.GetPauseInfo();
                 bool windowsTask = pause.WindowsTaskScheduled;
                 SetTrayNotice(windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление запланировано в Windows" : $"Пауза до {pause.ResumeAtLocalLabel} · автовозобновление только при открытом приложении", windowsTask ? "Brush.Ok" : "Brush.Warn");
-                try { _tray?.ShowBalloonTip(windowsTask ? 7000 : 6000, "Обход приостановлен", windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel}. Задание в планировщике Windows возобновит обход, даже если полностью закрыть Zapret Control. Пользователь должен оставаться в системе." : $"Пауза до {pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано: обход возобновится автоматически, только пока приложение открыто или в трее.", windowsTask ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
+                try { Notify(windowsTask ? 7000 : 6000, "Обход приостановлен", windowsTask ? $"Пауза до {pause.ResumeAtLocalLabel}. Задание в планировщике Windows возобновит обход, даже если полностью закрыть Zapret Control. Пользователь должен оставаться в системе." : $"Пауза до {pause.ResumeAtLocalLabel}. Задание Windows не зарегистрировано: обход возобновится автоматически, только пока приложение открыто или в трее.", windowsTask ? Forms.ToolTipIcon.Info : Forms.ToolTipIcon.Warning); } catch { }
             }
             else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу: " + result.Message); }
         }
@@ -994,7 +1028,7 @@ public partial class MainWindow : Window
             if (result.Ok)
             {
                 SetTrayNotice("Пауза до перезагрузки Windows · автозапуск службы сохранён", "Brush.Ok");
-                try { _tray?.ShowBalloonTip(7000, "Обход приостановлен", "Обход не будет запускаться до перезагрузки Windows. После входа в систему служба снова заработает и пауза завершится.", Forms.ToolTipIcon.Info); } catch { }
+                try { Notify(7000, "Обход приостановлен", "Обход не будет запускаться до перезагрузки Windows. После входа в систему служба снова заработает и пауза завершится.", Forms.ToolTipIcon.Info); } catch { }
             }
             else { SetTrayNotice(result.Message, "Brush.Danger"); _host.Log.Warn("ПАУЗА", "Не удалось поставить обход на паузу до перезагрузки: " + result.Message); }
         }
@@ -1192,7 +1226,7 @@ public partial class MainWindow : Window
         try
         {
             if (_tray is not null && report.Success && report.Winner is not null)
-                _tray.ShowBalloonTip(4000, "Автоподбор завершён", $"Активна стратегия: {report.Winner.DisplayName} ({report.Winner.EngineName} {report.Winner.EngineVersion}).", Forms.ToolTipIcon.Info);
+                Notify(4000, "Автоподбор завершён", $"Активна стратегия: {report.Winner.DisplayName} ({report.Winner.EngineName} {report.Winner.EngineVersion}).", Forms.ToolTipIcon.Info);
         }
         catch { }
         BottomMessage.Text = report.Success ? $"Автоподбор завершён · победитель {report.Winner?.DisplayName}" : report.Cancelled ? "Автоподбор отменён" : "Автоподбор не завершён — подробности в журнале";

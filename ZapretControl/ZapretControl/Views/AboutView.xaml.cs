@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using ZapretControl.Services;
 
 namespace ZapretControl.Views;
 
@@ -27,7 +28,7 @@ public partial class AboutView : UserControl
         catch (Exception ex)
         {
             _host.Log.Error("СПРАВКА", "Не удалось открыть Wiki: " + ex.Message);
-            MessageBox.Show("Не удалось открыть Wiki: " + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UiTranslator.MsgBox("Не удалось открыть Wiki: " + ex.Message, "Zapret Control", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

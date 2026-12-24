@@ -11,8 +11,8 @@
     <RootNamespace>ZapretControl</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.17.0</Version>
-    <FileVersion>3.17.0.0</FileVersion>
+    <Version>3.18.0</Version>
+    <FileVersion>3.18.0.0</FileVersion>
     <Product>Zapret Control</Product>
     <Company>Taeno</Company>
     <Description>Сетевой обход DPI для YouTube и Discord</Description>
@@ -30,5 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZapretControl.Core\ZapretControl.Core.csproj" />
     <Resource Include="Assets\app.ico" />
+    <EmbeddedResource Include="Localization\en-regular.json" />
+    <EmbeddedResource Include="Localization\en-templates.json" />
   </ItemGroup>
 </Project>

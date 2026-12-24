@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ZapretControl.Cli</AssemblyName>
     <RootNamespace>ZapretControl.Cli</RootNamespace>
-    <Version>3.17.0</Version>
-    <FileVersion>3.17.0.0</FileVersion>
+    <Version>3.18.0</Version>
+    <FileVersion>3.18.0.0</FileVersion>
     <Company>Taeno</Company>
     <Product>Zapret Control CLI</Product>
     <Copyright>Copyright © 2026 Taeno</Copyright>

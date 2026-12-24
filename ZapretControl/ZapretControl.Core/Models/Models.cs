@@ -27,7 +27,7 @@ public enum AutotuneDepth { Express, Standard, Thorough }
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 9;
+    public int SchemaVersion { get; set; } = 10;
     public string ActiveEngineId { get; set; } = "classic-1.9.9d";
     public string ActiveStrategy { get; set; } = "general (AUTO-BEST-2).bat";
     public bool ServiceAutoStart { get; set; } = true;
@@ -78,6 +78,8 @@ public sealed class AppSettings
     /// <summary>Local connection-quality history. No telemetry: JSONL files stay in %APPDATA%\Zapret\control\history.</summary>
     public bool QualityHistoryEnabled { get; set; } = true;
     public int QualityHistoryIntervalMinutes { get; set; } = 5;
+    /// <summary>Shell language: ru (default) or en. Page bodies are localised in stages.</summary>
+    public string UiLanguage { get; set; } = "ru";
     public bool FirstRunCompleted { get; set; }
 }
 

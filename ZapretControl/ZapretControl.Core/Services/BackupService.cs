@@ -233,6 +233,7 @@ public sealed class BackupService
         dst.NetworkProfilesEnabled = src.NetworkProfilesEnabled;
         dst.QualityHistoryEnabled = src.QualityHistoryEnabled;
         dst.QualityHistoryIntervalMinutes = Math.Clamp(src.QualityHistoryIntervalMinutes, 1, 60);
+        dst.UiLanguage = string.Equals(src.UiLanguage, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
         dst.NetworkProfiles = (src.NetworkProfiles ?? new()).Select(p => new NetworkProfile
         {
             Id = p.Id, Name = p.Name, NetworkKey = p.NetworkKey, NetworkLabel = p.NetworkLabel, AdapterLabel = p.AdapterLabel,

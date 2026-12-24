@@ -498,7 +498,7 @@ switch (mode)
             var store2 = new SettingsStore(paths2, log2);
             var s = new AppSettings { AccentColor = "#FF7A6B", ActiveEngineId = "modern-2.0.0", ActiveStrategy = "general (ALT).bat", WatchdogEnabled = true, WatchdogIntervalMinutes = 0, WatchdogMinScorePercent = 120 };
             store2.Save(s);
-            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 9, "new settings normalize watchdog interval and threshold");
+            Check(s.WatchdogIntervalMinutes == 1 && s.WatchdogMinScorePercent == 100 && s.SchemaVersion == 10 && s.UiLanguage == "ru", "new settings normalize watchdog interval and threshold and default language");
             secrets2.SaveToken("personal-test-secret-not-for-backup");
             string eng = Path.Combine(paths2.EnginesDir, "classic-1.9.9d");
             string lists = Path.Combine(eng, "lists"); string utils = Path.Combine(eng, "utils"); Directory.CreateDirectory(lists); Directory.CreateDirectory(utils);

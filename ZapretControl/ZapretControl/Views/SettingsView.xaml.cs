@@ -226,7 +226,7 @@ public partial class SettingsView : UserControl
         if (_backupBusy) return;
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Выберите резервную копию Zapret Control", Filter = "Архив резервной копии (*.zip)|*.zip", CheckFileExists = true, Multiselect = false };
         if (dialog.ShowDialog() != true) return;
-        var answer = MessageBox.Show(Window.GetWindow(this),
+        var answer = UiTranslator.MsgBox(Window.GetWindow(this),
             "Восстановить настройки, списки, личные стратегии и переключатели из выбранного архива?\n\nТекущие файлы будут заменены. Перед заменой автоматически создаётся резервная копия текущего состояния. Токены GitHub и секрет Telegram-прокси не затрагиваются. Если обход запущен, служба перезапустится для применения списков.",
             "Восстановление из резервной копии", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;

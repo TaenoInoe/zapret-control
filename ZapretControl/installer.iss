@@ -1,7 +1,7 @@
-; Zapret Control 3.17.0 — Inno Setup 6
+; Zapret Control 3.18.0 — Inno Setup 6
 #define MyAppName "Zapret Control"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.17.0"
+  #define MyAppVersion "3.18.0"
 #endif
 #define MyAppPublisher "Taeno"
 #define MyAppExeName "ZapretControl.exe"
@@ -12,7 +12,7 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=3.17.0.0
+VersionInfoVersion=3.18.0.0
 VersionInfoCompany=Taeno
 VersionInfoCopyright=© 2026 Taeno
 VersionInfoProductName={#MyAppName}

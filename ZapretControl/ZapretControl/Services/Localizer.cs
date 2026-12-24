@@ -1,0 +1,30 @@
+namespace ZapretControl.Services;
+
+/// <summary>Language switch and shell strings (3.18). Page bodies, dynamic messages, dialogs, tray and Wiki are
+/// translated offline by UiTranslator; missing keys safely keep the original Russian text.</summary>
+public static class Localizer
+{
+    public static string Language { get; private set; } = "ru";
+    public static void Use(string? language) => Language = string.Equals(language, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
+    public static bool IsEnglish => Language == "en";
+
+    private static readonly Dictionary<string, string> Ru = new()
+    {
+        ["app.title"]="Zapret Control", ["lang.tip"]="Переключить язык интерфейса: русский / English. Работает без перезапуска и без интернета.", ["lang.restart"]="Язык интерфейса переключён. Пользовательские данные и имена профилей не переводятся.",
+        ["nav.overview"]="Обзор", ["nav.strategies"]="Стратегии", ["nav.lists"]="Списки сайтов", ["nav.autotune"]="Автоподбор", ["nav.telegram"]="Telegram-прокси", ["nav.networks"]="Профили сети", ["nav.history"]="История", ["nav.dns"]="DNS и сеть", ["nav.journal"]="Журнал", ["nav.updates"]="Обновления", ["nav.diagnostics"]="Диагностика", ["nav.settings"]="Настройки", ["nav.about"]="О приложении",
+        ["status.working"]="Обход работает", ["status.external"]="Обход вне службы", ["status.stopped"]="Обход остановлен", ["status.pausedUntil"]="Пауза до {0}", ["status.pausedReboot"]="Пауза до перезагрузки Windows", ["status.autoOn"]="Автозапуск службы включён", ["status.autoOutside"]="Автозапуск вне службы", ["status.autoPaused"]="Автозапуск сохранён · пауза", ["status.autoStopped"]="Автозапуск настроен · обход выключен", ["status.autoOff"]="Автозапуск службы выключен", ["status.admin"]="СИСТЕМНЫЕ ПРАВА", ["status.notAdmin"]="БЕЗ ПРАВ АДМИНИСТРАТОРА", ["status.activeService"]="Обход активен · служба Windows", ["engine.line"]="Ядро: Zapret {0} · Classic {1}", ["tip.accent"]="Сменить цвет интерфейса · сейчас: {0}",
+        ["overview"]="ОБЗОР", ["strategies"]="СТРАТЕГИИ", ["autotune"]="АВТОПОДБОР", ["lists"]="СПИСКИ САЙТОВ", ["telegram"]="TELEGRAM-ПРОКСИ", ["networks"]="СЕТЕВЫЕ ПРОФИЛИ", ["history"]="ИСТОРИЯ СОЕДИНЕНИЯ", ["dns"]="DNS И СЕТЬ", ["journal"]="ЖУРНАЛ", ["updates"]="ОБНОВЛЕНИЯ", ["diagnostics"]="ДИАГНОСТИКА", ["settings"]="НАСТРОЙКИ", ["about"]="О ПРИЛОЖЕНИИ",
+    };
+    private static readonly Dictionary<string, string> En = new()
+    {
+        ["app.title"]="Zapret Control", ["lang.tip"]="Switch interface language: English / Russian. Works without restarting or internet access.", ["lang.restart"]="Interface language switched. User data and profile names are kept unchanged.",
+        ["nav.overview"]="Overview", ["nav.strategies"]="Strategies", ["nav.lists"]="Site lists", ["nav.autotune"]="Autotune", ["nav.telegram"]="Telegram proxy", ["nav.networks"]="Network profiles", ["nav.history"]="History", ["nav.dns"]="DNS & network", ["nav.journal"]="Log", ["nav.updates"]="Updates", ["nav.diagnostics"]="Diagnostics", ["nav.settings"]="Settings", ["nav.about"]="About",
+        ["status.working"]="Bypass is running", ["status.external"]="Bypass outside the service", ["status.stopped"]="Bypass is stopped", ["status.pausedUntil"]="Paused until {0}", ["status.pausedReboot"]="Paused until Windows restarts", ["status.autoOn"]="Service autostart enabled", ["status.autoOutside"]="Autostart outside the service", ["status.autoPaused"]="Autostart kept · paused", ["status.autoStopped"]="Autostart configured · bypass off", ["status.autoOff"]="Service autostart disabled", ["status.admin"]="ADMINISTRATOR", ["status.notAdmin"]="NOT RUNNING AS ADMINISTRATOR", ["status.activeService"]="Bypass active · Windows service", ["engine.line"]="Engine: Zapret {0} · Classic {1}", ["tip.accent"]="Change interface colour · current: {0}",
+        ["overview"]="OVERVIEW", ["strategies"]="STRATEGIES", ["autotune"]="AUTOTUNE", ["lists"]="SITE LISTS", ["telegram"]="TELEGRAM PROXY", ["networks"]="NETWORK PROFILES", ["history"]="CONNECTION HISTORY", ["dns"]="DNS & NETWORK", ["journal"]="LOG", ["updates"]="UPDATES", ["diagnostics"]="DIAGNOSTICS", ["settings"]="SETTINGS", ["about"]="ABOUT",
+    };
+    public static string T(string key, params object?[] args)
+    {
+        string value = (IsEnglish ? En.GetValueOrDefault(key) : null) ?? Ru.GetValueOrDefault(key) ?? key;
+        return args.Length == 0 ? value : string.Format(value, args);
+    }
+}

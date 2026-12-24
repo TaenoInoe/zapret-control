@@ -10,7 +10,7 @@ namespace ZapretControl;
 
 public partial class WikiWindow : Window
 {
-    private readonly List<WikiArticle> _all = WikiContent.Articles.ToList();
+    private readonly List<WikiArticle> _all = (Localizer.IsEnglish ? WikiContentEn.Articles : WikiContent.Articles).ToList();
     private readonly ObservableCollection<WikiArticle> _filtered = new();
     private bool _updating;
 
