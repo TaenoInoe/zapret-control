@@ -247,7 +247,11 @@ public partial class MainWindow : Window
             {
                 bool hadTask = StartupRegistration.IsTaskRegistered();
                 bool hadLegacyRun = StartupRegistration.HasLegacyRunValue();
-                var reg = StartupRegistration.SetEnabled(_host.Bypass.Settings.StartWithWindows, _host.Paths.ExePath);
+                // Avoid launching PowerShell/task registration on every normal start: an existing task with the desired
+                // setting needs no rewrite. Migrate legacy Run values or create/remove the task only when necessary.
+                OperationResult reg = !StartupRegistration.NeedsRegistration(hadTask, _host.Bypass.Settings.StartWithWindows, hadLegacyRun)
+                    ? OperationResult.Good("Задача автозапуска уже настроена.")
+                    : StartupRegistration.SetEnabled(_host.Bypass.Settings.StartWithWindows, _host.Paths.ExePath);
                 if (!reg.Ok) _host.Log.Warn("АВТОЗАПУСК", reg.Message);
                 else if (_host.Bypass.Settings.StartWithWindows && (!hadTask || hadLegacyRun))
                     _host.Log.Success("АВТОЗАПУСК", $"Оболочка будет запускаться при входе задачей планировщика с повышенными правами. Устаревшая запись HKCU Run удалена: {hadLegacyRun}.");
@@ -1212,9 +1216,10 @@ public partial class MainWindow : Window
         _hiding = true;
         try
         {
-            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-            ShowInTaskbar = false;
-            Hide();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        ShowInTaskbar = false;
+        Hide();
+        Opacity = 1;
         }
         finally { _hiding = false; }
     }

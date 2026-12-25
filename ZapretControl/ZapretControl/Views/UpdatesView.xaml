@@ -45,7 +45,7 @@
                                     </Border>
                                     <StackPanel Margin="15,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Zapret Control Panel" FontFamily="{StaticResource Font.Display}" FontSize="23" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
-                                        <TextBlock x:Name="CurrentVersionText" Text="Установлена версия 3.24.2" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="CurrentVersionText" Text="Установлена версия 3.24.3" FontSize="12.5" Foreground="{StaticResource Brush.Muted}" Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource Brush.AccentSoft}" BorderBrush="{DynamicResource Brush.AccentBorder}">
@@ -89,7 +89,7 @@
                     <Border x:Name="ReleaseCard" Style="{StaticResource Card}" Padding="23,18" Margin="0,14,0,0" Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Style="{StaticResource T.Eyebrow}" Foreground="{DynamicResource Brush.Accent}" Text="ЧТО НОВОГО"/>
-                            <TextBlock x:Name="ReleaseTitle" Style="{StaticResource T.H3}" FontSize="18" Margin="0,6,0,0" Text="Zapret Control Panel 3.24.2"/>
+                            <TextBlock x:Name="ReleaseTitle" Style="{StaticResource T.H3}" FontSize="18" Margin="0,6,0,0" Text="Zapret Control Panel 3.24.3"/>
                             <Border Background="{StaticResource Brush.SurfaceDeep}" BorderBrush="{StaticResource Brush.BorderSoft}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,11,0,0">
                                 <FlowDocumentScrollViewer x:Name="ReleaseNotes" MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsToolBarVisible="False" IsSelectionEnabled="True" Background="Transparent" Padding="0" AutomationProperties.Name="Описание изменений релиза">
                                     <FlowDocumentScrollViewer.Document>

@@ -567,6 +567,9 @@ switch (mode)
             Check(taskScript.Contains("-ExecutionTimeLimit ([TimeSpan]::Zero)") && taskScript.Contains("-MultipleInstances IgnoreNew") && taskScript.Contains("-RestartCount 3"), "autostart task has no time limit, avoids duplicates and restarts on failure");
             Check(StartupRegistration.TaskName == "Zapret Control" && StartupRegistration.BuildUnregisterScript().Contains("Unregister-ScheduledTask -TaskName $task -Confirm:$false") && StartupRegistration.BuildUnregisterScript().Contains("ZC_TASK_REMOVED"), "autostart task can be removed cleanly on disable/uninstall");
 
+            Check(StartupRegistration.ShouldStartHidden(true, new[] { "--minimized" }) && !StartupRegistration.ShouldStartHidden(false, new[] { "--minimized" }) && !StartupRegistration.ShouldStartHidden(true, new[] { "--page", "overview" }), "only scheduled tray launch with StartMinimized uses transparent startup-only window");
+            Check(!StartupRegistration.NeedsRegistration(hasTask: true, desiredEnabled: true, hasLegacyRun: false) && StartupRegistration.NeedsRegistration(true, false, false) && StartupRegistration.NeedsRegistration(false, true, false) && StartupRegistration.NeedsRegistration(true, true, true), "existing autostart task is not rewritten each launch; mismatches and legacy migration still register");
+
             // 6a. DNS diagnostics codec/parser and benchmark report with injected HTTP/UDP transports (no real network in tests).
             byte[] wireQuery = DnsWireFormat.BuildQuery("example.com", 0x1234);
             Check(wireQuery.Length == 29 && wireQuery[0] == 0x12 && wireQuery[1] == 0x34 && wireQuery[2] == 0x01 && wireQuery[4] == 0 && wireQuery[5] == 1 && wireQuery[12] == 7 && wireQuery[29 - 4] == 0 && wireQuery[^1] == 1, "DNS wire query encodes ID, RD flag, label length and A/IN question");

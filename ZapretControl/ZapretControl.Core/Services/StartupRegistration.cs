@@ -19,6 +19,15 @@ public static class StartupRegistration
     /// <summary>True when the elevated logon task is registered for this user.</summary>
     public static bool IsEnabled() => IsTaskRegistered();
 
+    /// <summary>Tray-only launch requested by the logon task. Must never present the WPF window before initialization.</summary>
+    public static bool ShouldStartHidden(bool startMinimized, IEnumerable<string> args)
+        => startMinimized && args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A matching registered task without legacy Run residue needs no expensive PowerShell rewrite at each launch.
+    /// Missing/mismatched task or legacy migration always goes through SetEnabled.</summary>
+    public static bool NeedsRegistration(bool hasTask, bool desiredEnabled, bool hasLegacyRun)
+        => hasTask != desiredEnabled || hasLegacyRun;
+
     public static bool IsTaskRegistered()
     {
         try
